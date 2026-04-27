@@ -1,0 +1,26 @@
+/* src/index.css */
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+
+  background-image: 
+    linear-gradient(180deg, rgba(26, 16, 60, 0.8) 0%, rgba(26, 16, 60, 0.95) 100%),
+    /* Bạn có thể thay đổi link ảnh này bằng ảnh súng bạn thích */
+    url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTgz86sTnb6JsFrEHHCBK62RGdwRTRVexY4Rq5_NywH2w&s&ec=121585071'); 
+
+  /* 3. Cấu hình hiển thị hình ảnh */
+  background-repeat: no-repeat;
+  background-position: center top; /* Căn giữa và sát trên cùng */
+  background-size: cover; /* Hình ảnh phủ kín toàn bộ màn hình */
+  background-attachment: fixed; /* Giữ cố định ảnh khi cuộn trang (tùy chọn) */
+
+  color: white;
+  min-h: 100vh;
+}

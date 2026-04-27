@@ -1,0 +1,205 @@
+const express = require('express');
+const router = express.Router();
+const pool = require('../db');
+const nodemailer = require('nodemailer');
+const { strictLimiter } = require('../middlewares/rateLimiter');
+const { upload, handleUploadError } = require('../middlewares/upload');
+const { encryptData } = require('../utils/cryptoHelper');
+const validate = require('../middlewares/validate');
+const { withdrawSchema, redeemSchema } = require('../validations/transaction.schema');
+const otpCache = new Map();
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS }
+});
+
+// --- API GIAO DỊCH ---
+router.post('/redeem', strictLimiter, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+        const [codes] = await conn.query('SELECT * FROM gift_codes WHERE code = ? AND is_used = 0 FOR UPDATE', [req.body.code.trim().toUpperCase()]);
+        if (codes.length === 0) { await conn.rollback(); return res.status(404).json({ success: false, message: "Invalid code." }); }
+        await conn.query('UPDATE gift_codes SET is_used = 1, used_by = ?, used_at = NOW() WHERE id = ?', [req.user.id, codes[0].id]);
+        await conn.query('UPDATE users SET balance = balance + ? WHERE id = ?', [codes[0].value, req.user.id]);
+        await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "PROMO_CODE", ?, ?)', [req.user.id, `Redeem: ${codes[0].code}`, codes[0].value]);
+        const [user] = await conn.query('SELECT balance FROM users WHERE id = ?', [req.user.id]);
+        await conn.commit();
+        res.json({ success: true, message: "Code redeemed!", newBalance: user[0].balance });
+    } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
+});
+
+router.post('/sell/instant', strictLimiter, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+        const itemIds = req.body.items.map(i => i.id);
+        const [existing] = await conn.query(`SELECT asset_id FROM sold_assets WHERE asset_id IN (${itemIds.map(()=>'?').join(',')}) FOR UPDATE`, itemIds);
+        if (existing.length > 0) { await conn.rollback(); return res.status(400).json({ success: false, message: "Processed!" }); }
+        let payoutAmount = req.body.items.reduce((sum, item) => sum + parseFloat(item.price), 0) * 0.65; 
+        await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [payoutAmount, payoutAmount, req.user.id]);
+        for (const item of req.body.items) {
+            await conn.query('INSERT INTO sold_assets (asset_id, user_id) VALUES (?, ?)', [item.id.toString(), req.user.id]);
+            await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "INSTANT_SELL", ?, ?)', [req.user.id, `Sold Bot: ${item.name}`, item.price * 0.65]);
+        }
+        const [rows] = await conn.query('SELECT balance FROM users WHERE id = ?', [req.user.id]);
+        await conn.commit();
+        res.json({ success: true, message: `Sold for $${payoutAmount.toFixed(2)}`, newBalance: rows[0].balance });
+    } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
+});
+
+router.post('/sell/p2p', strictLimiter, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    const { item } = req.body; 
+    try {
+        const safePrice = parseFloat(item.sellPrice || item.price);
+        if (isNaN(safePrice) || safePrice <= 0) return res.status(400).json({ success: false });
+        const [existing] = await pool.query(`SELECT asset_id FROM skin_offers WHERE asset_id = ?`, [item.id.toString()]);
+        if (existing.length > 0) return res.status(400).json({ success: false, message: "Listed!" });
+
+        let [skins] = await pool.query('SELECT id, weapon_type, image_url FROM skins WHERE name = ? LIMIT 1', [item.name]);
+        let skin_id = skins.length > 0 ? skins[0].id : (await pool.query('INSERT INTO skins (name, image_url, weapon_type) VALUES (?, ?, "OTHER")', [item.name, item.imageUrl || '']))[0].insertId;
+
+        const conn = await pool.getConnection();
+        await conn.beginTransaction();
+        try {
+            await conn.query(`INSERT INTO skin_offers (skin_id, seller_id, wear_tier, float_value, price, is_locked, asset_id) VALUES (?, ?, ?, ?, ?, 0, ?)`, 
+                [skin_id, req.user.id, item.wearTier || null, item.float || null, safePrice, item.id.toString()]);
+            await conn.commit();
+            req.io.emit('new_market_item', { itemName: item.name, price: safePrice, imageUrl: item.imageUrl });
+            res.json({ success: true, message: "Listed!" });
+        } catch (dbError) { await conn.rollback(); throw dbError; } finally { conn.release(); }
+    } catch (error) { res.status(500).json({ success: false }); }
+});
+
+router.post('/market/cancel', strictLimiter, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+        const [offers] = await conn.query('SELECT * FROM skin_offers WHERE asset_id = ? AND seller_id = ? FOR UPDATE', [req.body.assetId.toString(), req.user.id]);
+        if (offers.length === 0) { await conn.rollback(); return res.status(404).json({ success: false }); }
+        await conn.query('DELETE FROM skin_offers WHERE id = ?', [offers[0].id]);
+        await conn.commit();
+        res.json({ success: true, message: "Returned!" });
+    } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
+});
+
+router.post('/buy', strictLimiter, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    if (!req.body.itemIds || req.body.itemIds.length === 0) return res.status(400).json({ success: false });
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+        const uniqueItemIds = [...new Set(req.body.itemIds)];
+        const placeholders = uniqueItemIds.map(() => '?').join(',');
+        const [items] = await conn.query(`SELECT o.id, s.name, o.price, o.seller_id, o.asset_id FROM skin_offers o JOIN skins s ON o.skin_id = s.id WHERE o.id IN (${placeholders}) FOR UPDATE`, uniqueItemIds);
+        if (items.length !== uniqueItemIds.length || items.some(i => i.seller_id === req.user.id)) { await conn.rollback(); return res.status(400).json({ success: false }); }
+
+        const actualTotalAmount = items.reduce((sum, item) => sum + parseFloat(item.price), 0);
+        const [userRows] = await conn.query('SELECT balance FROM users WHERE id = ? FOR UPDATE', [req.user.id]);
+        if (parseFloat(userRows[0].balance) < actualTotalAmount) { await conn.rollback(); return res.status(400).json({ success: false, message: "Insufficient balance!" }); }
+
+        await conn.query(`UPDATE users SET withdrawable_balance = LEAST(withdrawable_balance, GREATEST(0, balance - ?)), balance = balance - ? WHERE id = ?`, [actualTotalAmount, actualTotalAmount, req.user.id]);
+        for (const item of items) {
+            await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "BUY", ?, ?)', [req.user.id, item.name, item.price]);
+            if (item.seller_id && item.seller_id !== 0) {
+                const sellerReceive = item.price * 0.95;
+                await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [sellerReceive, sellerReceive, item.seller_id]);
+                await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "P2P_SOLD", ?, ?)', [item.seller_id, `Sold: ${item.name}`, sellerReceive]);
+                await conn.query('INSERT INTO sold_assets (asset_id, user_id) VALUES (?, ?)', [item.asset_id, item.seller_id]);
+                req.io.to(`user_${item.seller_id}`).emit('notification', { title: "Item Sold!", message: `Sold ${item.name}`, type: 'success' });
+            }
+        }
+        await conn.query(`DELETE FROM skin_offers WHERE id IN (${placeholders})`, uniqueItemIds);
+        const [updatedUser] = await conn.query('SELECT balance FROM users WHERE id = ?', [req.user.id]);
+        await conn.commit();
+        res.json({ success: true, message: "Bought!", newBalance: updatedUser[0].balance });
+    } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
+});
+
+router.post('/withdraw', strictLimiter, validate(withdrawSchema), async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+       
+        const numAmount = req.body.amount; 
+        
+        const [userRows] = await conn.query('SELECT balance, withdrawable_balance, kyc_status FROM users WHERE id = ? FOR UPDATE', [req.user.id]);
+        if (userRows[0].kyc_status !== 'verified') { 
+            await conn.rollback(); 
+            return res.status(403).json({ success: false, message: "KYC required!" }); 
+        }
+        if (numAmount > parseFloat(userRows[0].withdrawable_balance || 0)) { 
+            await conn.rollback(); 
+            return res.status(400).json({ success: false, message: "Limit exceeded!" }); 
+        }
+
+        await conn.query('UPDATE users SET balance = balance - ?, withdrawable_balance = withdrawable_balance - ? WHERE id = ?', [numAmount, numAmount, req.user.id]);
+        const [result] = await conn.query('INSERT INTO withdrawals (user_id, amount, method, details, status) VALUES (?, ?, ?, ?, "pending")', [req.user.id, numAmount, req.body.method, encryptData(req.body.bankInfo)]);
+        await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "WITHDRAW", ?, ?)', [req.user.id, `Withdrawal #${result.insertId}`, numAmount]);
+        await conn.commit();
+        
+        req.io.emit('new_withdraw_request');
+        const [u] = await pool.query('SELECT balance, withdrawable_balance FROM users WHERE id = ?', [req.user.id]);
+        res.json({ success: true, message: "Requested!", user: u[0] });
+    } catch (error) { 
+        await conn.rollback(); 
+        res.status(500).json({ success: false }); 
+    } finally { 
+        conn.release(); 
+    }
+});
+
+router.post('/deposit', strictLimiter, upload.single('proof'), handleUploadError, async (req, res) => {
+    if (!req.isAuthenticated() || !req.user) return res.status(401).json({ success: false });
+    if (!req.body.amount || !req.file) return res.status(400).json({ success: false, message: "Missing info or invalid image!" });
+    try {
+        await pool.query(`INSERT INTO deposits (user_id, amount, method, memo, proof_url, status) VALUES (?, ?, ?, ?, ?, 'pending')`, [req.user.id, req.body.amount, req.body.method, req.body.memoCode || 'NO_MEMO', `/uploads/${req.file.filename}`]);
+        req.io.emit('new_deposit_request');
+        res.json({ success: true, message: "Deposit submitted!" });
+    } catch (error) { res.status(500).json({ success: false }); }
+});
+
+// --- API XÁC THỰC EMAIL & KYC ---
+router.post('/user/email/send-code', strictLimiter, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    try {
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        otpCache.set(req.user.id, { email: req.body.email, otp, expires: Date.now() + 300000 }); 
+        await transporter.sendMail({ from: process.env.EMAIL_USER, to: req.body.email, subject: 'Skin.Land OTP', html: `<h2>${otp}</h2>` });
+        res.json({ success: true, message: "Sent!" });
+    } catch (error) { res.status(500).json({ success: false }); }
+});
+
+router.post('/user/email/verify', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    const record = otpCache.get(req.user.id);
+    if (!record || record.otp !== req.body.otp.trim() || record.expires < Date.now()) return res.status(400).json({ success: false, message: "Invalid/Expired OTP!" });
+    await pool.query('UPDATE users SET email = ?, is_email_verified = 1 WHERE id = ?', [record.email, req.user.id]);
+    otpCache.delete(req.user.id); 
+    res.json({ success: true, message: "Verified!" });
+});
+
+router.post('/user/trade-url', async (req, res) => {
+    if (!req.isAuthenticated() || !req.body.tradeUrl.includes('steamcommunity.com')) return res.status(400).json({ success: false });
+    await pool.query('UPDATE users SET trade_url = ? WHERE id = ?', [req.body.tradeUrl, req.user.id]);
+    res.json({ success: true, message: "Saved!" });
+});
+
+router.post('/user/kyc', upload.array('documents', 2), handleUploadError, async (req, res) => {
+    if (!req.isAuthenticated() || !req.files || req.files.length !== 2) return res.status(400).json({ success: false, message: "Upload 2 valid images!" });
+    await pool.query('UPDATE users SET kyc_status = "pending", kyc_document_url = ?, kyc_document_back_url = ? WHERE id = ?', [`/uploads/${req.files[0].filename}`, `/uploads/${req.files[1].filename}`, req.user.id]);
+    req.io.emit('new_kyc_request');
+    res.json({ success: true, message: "KYC Submitted!" });
+});
+
+router.get('/settings/exchange-rate', async (req, res) => {
+    const [rows] = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'exchange_rate'");
+    res.json({ success: true, rate: rows.length > 0 ? parseFloat(rows[0].setting_value) : 25500 });
+});
+
+module.exports = router;

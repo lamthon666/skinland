@@ -1,0 +1,31 @@
+const express = require('express');
+const router = express.Router();
+const pool = require('../db'); // Trỏ ngược ra thư mục gốc lấy db.js
+
+// Lấy toàn bộ danh sách chợ
+router.get('/', async (req, res) => {
+    try {
+        const [items] = await pool.query(`SELECT s.id as skin_id, s.name, s.image_url, s.weapon_type, o.wear_tier, MIN(o.price) as starting_price, COUNT(o.id) as quantity FROM skins s JOIN skin_offers o ON s.id = o.skin_id WHERE o.is_locked = 0 GROUP BY s.id, s.name, s.image_url, s.weapon_type, o.wear_tier ORDER BY starting_price ASC`);
+        res.json({ success: true, items });
+    } catch (error) { 
+        res.status(500).json({ success: false }); 
+    }
+});
+
+// Lấy chi tiết các offers của 1 món đồ
+router.get('/:skinId/:wearTier/offers', async (req, res) => {
+    const { skinId, wearTier } = req.params;
+    try {
+        const [skinInfo] = await pool.query('SELECT * FROM skins WHERE id = ?', [skinId]);
+        const isStatic = wearTier === 'null' || wearTier === 'STANDARD' || wearTier === 'UNDEFINED';
+        const queryParams = isStatic ? [skinId] : [skinId, wearTier];
+        const [offers] = await pool.query(`SELECT o.*, u.username as seller_name FROM skin_offers o JOIN users u ON o.seller_id = u.id WHERE o.skin_id = ? AND ${isStatic ? 'o.wear_tier IS NULL' : 'o.wear_tier = ?'} ORDER BY o.price ASC`, queryParams);
+        
+        if (skinInfo.length > 0) res.json({ success: true, skin: skinInfo[0], offers: offers });
+        else res.status(404).json({ success: false });
+    } catch (error) { 
+        res.status(500).json({ success: false }); 
+    }
+});
+
+module.exports = router;
