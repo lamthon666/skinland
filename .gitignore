@@ -1,0 +1,7 @@
+# SkinLand .gitignore
+node_modules/
+.env
+*.env.local
+dist/
+uploads/
+.DS_Store
