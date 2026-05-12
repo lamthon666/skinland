@@ -45,9 +45,12 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // Cấu hình Session & Passport
 const sessionStore = new MySQLStore({ clearExpired: true, checkExpirationInterval: 900000 }, pool);
 app.use(session({
-    key: 'skinland_session', secret: process.env.SESSION_SECRET || 'secret',
-    store: sessionStore, resave: false, saveUninitialized: false,
-    proxy: true, // Quan trọng: Để Express biết nó đang đứng sau Proxy của Railway
+    secret: process.env.SESSION_SECRET || 'secret',
+    store: sessionStore, 
+    resave: true, // Ép buộc lưu lại session để đảm bảo cookie được gửi đi
+    saveUninitialized: true,
+    rolling: true, // Luôn gửi lại cookie trong mỗi request
+    proxy: true,
     cookie: { 
         secure: true, 
         maxAge: 1000 * 60 * 60 * 24 * 7, 
