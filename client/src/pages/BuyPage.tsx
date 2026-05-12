@@ -57,7 +57,7 @@ const BuyPage: React.FC = () => {
             weaponType: item.weapon_type,
             wearTier: item.wear_tier,
             price: parseFloat(item.starting_price),
-            imageUrl: item.image_url,
+            imageUrl: item.image_url.startsWith('http') ? item.image_url : `${API_BASE}${item.image_url}`,
             stock: item.quantity,
             isStatTrak: item.name.toLowerCase().includes('stattrak') || item.name.includes('ST™')
           }));

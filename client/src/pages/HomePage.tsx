@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { DollarSign, Eye, Clock, ShieldCheck, Zap } from 'lucide-react';
 
+import { API_BASE } from '../config/api';
+
 const HomePage: React.FC = () => {
   const [featuredSkins, setFeaturedSkins] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -10,7 +12,7 @@ const HomePage: React.FC = () => {
 
  // 1. GỌI API LẤY DATA THẬT TỪ DATABASE
   useEffect(() => {
-    fetch('/api/market')
+    fetch(`${API_BASE}/api/market`)
       .then(res => res.json())
       .then(data => {
         if (data.success && data.items.length > 0) {
@@ -95,7 +97,7 @@ const HomePage: React.FC = () => {
                   <div className="w-full text-right text-purple-400 text-lg hover:text-white transition-colors">★</div>
                   
                   <img 
-                    src={skin.image_url} 
+                    src={skin.image_url.startsWith('http') ? skin.image_url : `${API_BASE}${skin.image_url}`} 
                     alt={skin.name} 
                     className="w-56 h-56 object-contain drop-shadow-[0_0_15px_rgba(168,85,247,0.4)]"
                   />

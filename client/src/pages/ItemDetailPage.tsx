@@ -128,7 +128,7 @@ const ItemDetailPage: React.FC = () => {
           <div className="bg-[#1a1235] rounded-2xl border border-white/5 p-8 flex flex-col items-center justify-center relative shadow-2xl min-h-[500px] group overflow-hidden">
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-purple-600/10 blur-[100px] rounded-full group-hover:bg-[#00e5ff]/10 transition-colors duration-700"></div>
             <img 
-              src={skinInfo.image_url} 
+              src={skinInfo.image_url.startsWith('http') ? skinInfo.image_url : `${API_BASE}${skinInfo.image_url}`} 
               alt={skinInfo.name} 
               className="max-w-full max-h-[400px] object-contain drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative z-10 hover:scale-110 transition-transform duration-500" 
             />
@@ -191,7 +191,7 @@ const ItemDetailPage: React.FC = () => {
                 
                 {/* 1. Ảnh nhỏ & Soi */}
                 <div className="w-24 relative flex justify-center">
-                  <img src={skinInfo.image_url} alt="" className="w-16 opacity-80 group-hover:opacity-100 transition-opacity" />
+                  <img src={skinInfo.image_url.startsWith('http') ? skinInfo.image_url : `${API_BASE}${skinInfo.image_url}`} alt="" className="w-16 opacity-80 group-hover:opacity-100 transition-opacity" />
                   <button className="absolute -bottom-1 -right-1 p-1.5 bg-black/60 hover:bg-black rounded-full opacity-0 group-hover:opacity-100 transition-all">
                     <MousePointer2 size={12}/>
                   </button>
