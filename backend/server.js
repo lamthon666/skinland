@@ -47,11 +47,12 @@ const sessionStore = new MySQLStore({ clearExpired: true, checkExpirationInterva
 app.use(session({
     key: 'skinland_session', secret: process.env.SESSION_SECRET || 'secret',
     store: sessionStore, resave: false, saveUninitialized: false,
+    proxy: true, // Quan trọng: Để Express biết nó đang đứng sau Proxy của Railway
     cookie: { 
-        secure: true, // Ép buộc dùng Secure vì cả Vercel và Railway đều dùng HTTPS
+        secure: true, 
         maxAge: 1000 * 60 * 60 * 24 * 7, 
         httpOnly: true, 
-        sameSite: 'none' // Bắt buộc 'none' để Vercel gọi được Railway
+        sameSite: 'none'
     }
 }));
 console.log(`Environment: ${process.env.NODE_ENV}`);
