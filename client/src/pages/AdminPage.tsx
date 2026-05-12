@@ -42,6 +42,7 @@ export default function AdminPage() {
   const [broadcastMsg, setBroadcastMsg] = useState('');
   const [newCode, setNewCode] = useState('');
   const [newValue, setNewValue] = useState('');
+  const [newMaxUses, setNewMaxUses] = useState('1');
   const [exchangeRate, setExchangeRate] = useState<number | string>(25500);
 
   // User History Modal
@@ -178,9 +179,9 @@ export default function AdminPage() {
     if (Number(newValue) <= 0) return toast.error("Amount must be > 0");
     fetch(`${API_BASE}/api/admin/giftcodes`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
-      body: JSON.stringify({ code: newCode, value: parseFloat(newValue) })
+      body: JSON.stringify({ code: newCode, value: parseFloat(newValue), maxUses: parseInt(newMaxUses) || 1 })
     }).then(r => r.json()).then(data => {
-      if (data.success) { toast.success("Code Created!"); setNewCode(''); setNewValue(''); fetchAllData(); } else toast.error(data.message);
+      if (data.success) { toast.success("Code Created!"); setNewCode(''); setNewValue(''); setNewMaxUses('1'); fetchAllData(); } else toast.error(data.message);
     });
   };
 
@@ -591,6 +592,16 @@ export default function AdminPage() {
                     <label className="text-[10px] font-black text-gray-500 uppercase mb-2 block tracking-widest">Code Key</label>
                     <input required type="text" value={newCode} onChange={e => setNewCode(e.target.value.toUpperCase())} placeholder="E.G. FREE50" className="w-full bg-[#130d26] border border-white/10 rounded-xl px-4 py-3.5 text-white font-black uppercase outline-none focus:border-purple-500" />
                   </div>
+                  <div className="w-32">
+                    <label className="text-[10px] font-black text-gray-500 uppercase mb-2 block tracking-widest">Max Uses</label>
+                    <input 
+                      required type="number" step="1" 
+                      value={newMaxUses} 
+                      onChange={e => setNewMaxUses(e.target.value)} 
+                      placeholder="1" 
+                      className="w-full bg-[#130d26] border border-white/10 rounded-xl px-4 py-3.5 text-white font-black outline-none focus:border-purple-500" 
+                    />
+                  </div>
                   <div className="w-48">
                     <label className="text-[10px] font-black text-gray-500 uppercase mb-2 block tracking-widest">Amount ($)</label>
                     <input 
@@ -618,10 +629,10 @@ export default function AdminPage() {
                           <td className="p-5 font-mono text-lg text-white font-black uppercase tracking-widest">{g.code}</td>
                           <td className="p-5 text-yellow-500 font-black text-lg">${parseFloat(g.value).toFixed(2)}</td>
                           <td className="p-5">
-                            {g.is_used ? (
-                              <div className="flex flex-col"><span className="text-gray-500 text-[9px] font-black uppercase">Claimed By:</span><span className="text-gray-300 text-xs font-black">{g.used_by_name}</span></div>
+                            {g.current_uses >= g.max_uses ? (
+                              <div className="flex flex-col"><span className="text-gray-500 text-[9px] font-black uppercase">Depleted</span><span className="text-red-400 text-xs font-black">{g.current_uses} / {g.max_uses}</span></div>
                             ) : (
-                              <span className="text-green-500 text-[10px] font-black bg-green-500/10 px-3 py-1 rounded-full uppercase tracking-tighter">Live</span>
+                              <div className="flex flex-col"><span className="text-green-500 text-[10px] font-black uppercase tracking-tighter">Live</span><span className="text-gray-300 text-xs font-black">{g.current_uses} / {g.max_uses} uses</span></div>
                             )}
                           </td>
                           <td className="p-5 text-right"><button onClick={() => handleDeleteCode(g.id)} className="text-gray-500 hover:text-red-500 p-2"><Trash2 size={20}/></button></td>
