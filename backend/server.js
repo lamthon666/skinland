@@ -39,7 +39,7 @@ app.use((req, res, next) => { req.io = io; next(); });
 // Middlewares Cơ Bản
 app.use(cors({ origin: FRONTEND_URL, credentials: true }));
 app.use(express.json());
-app.use('/api/', globalLimiter); 
+app.use('/api/', globalLimiter);
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Cấu hình Session & Passport
@@ -47,8 +47,15 @@ const sessionStore = new MySQLStore({ clearExpired: true, checkExpirationInterva
 app.use(session({
     key: 'skinland_session', secret: process.env.SESSION_SECRET || 'secret',
     store: sessionStore, resave: false, saveUninitialized: false,
-    cookie: { secure: isProduction, maxAge: 1000 * 60 * 60 * 24 * 7, httpOnly: true, sameSite: isProduction ? 'none' : 'lax' }
+    cookie: { 
+        secure: true, // Ép buộc dùng Secure vì cả Vercel và Railway đều dùng HTTPS
+        maxAge: 1000 * 60 * 60 * 24 * 7, 
+        httpOnly: true, 
+        sameSite: 'none' // Bắt buộc 'none' để Vercel gọi được Railway
+    }
 }));
+console.log(`Environment: ${process.env.NODE_ENV}`);
+console.log(`Frontend URL: ${FRONTEND_URL}`);
 app.use(passport.initialize());
 app.use(passport.session());
 
@@ -58,7 +65,7 @@ app.use('/api/market', marketRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Các route cá nhân, lịch sử, tiền bạc, mua bán...
-app.use('/api', userRoutes); 
+app.use('/api', userRoutes);
 app.use('/api', transactionRoutes);
 
 // ================= CẤU HÌNH PHÁT BẢN BUILD (PRODUCTION) =================
