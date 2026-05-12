@@ -1,4 +1,3 @@
-import { API_BASE } from '../config/api';
 // src/App.tsx
 import  { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';

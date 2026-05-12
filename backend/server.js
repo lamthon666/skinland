@@ -68,7 +68,7 @@ app.use((req, res) => {
 });
 
 // Chạy Server
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Monolithic MVC Server is running on port ${PORT}`);
 });
