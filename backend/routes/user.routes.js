@@ -10,14 +10,14 @@ router.get('/history', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ success: false });
     try {
         const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10; 
+        const limit = parseInt(req.query.limit) || 10;
         const offset = (page - 1) * limit;
 
         const [totalRows] = await pool.query('SELECT COUNT(*) as total FROM transactions WHERE user_id = ?', [req.user.id]);
         const [rows] = await pool.query('SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?', [req.user.id, limit, offset]);
 
-        res.json({ 
-            success: true, 
+        res.json({
+            success: true,
             transactions: rows,
             pagination: { total: totalRows[0].total, page, totalPages: Math.ceil(totalRows[0].total / limit) }
         });
@@ -34,7 +34,7 @@ router.post('/trade-url', async (req, res) => {
 // Lấy kho đồ Steam
 router.get('/inventory', async (req, res) => {
     if (!req.isAuthenticated() || !req.user) return res.status(401).json({ success: false, message: "Not logged in via Steam." });
-    let steamId = (req.user.steam_id || req.user.steamid || "").toString().trim(); 
+    let steamId = (req.user.steam_id || req.user.steamid || "").toString().trim();
 
     try {
         const [soldRows] = await pool.query('SELECT asset_id FROM sold_assets WHERE user_id = ?', [req.user.id]);
@@ -66,11 +66,11 @@ router.get('/inventory', async (req, res) => {
                         };
                     }).filter(item => item !== null);
                 }
-            } catch (steamErr) {}
+            } catch (steamErr) { }
 
             if (inventory.length === 0) {
                 const MOCK_INVENTORY = [{ id: 'mock_1', name: 'AK-47 | Redline', wearTier: 'FIELD-TESTED', price: 15.50, imageUrl: 'https://community.cloudflare.steamstatic.com/economy/image/-9a81dlWLwJ2UUGcVs_nsVtzdOEdtWwKGZZLQHTxDZ7I56KU0Zwwo4NUX4oFJZEHLbXH5ApeO4YmlhxYQknCRvCo04DEVlxkKgpot7HxfDhjxszJemkV092lnYmGmOHLPr7Vn35cppQiiu-Xp4rxiwvl_hBqN2DzIINTIwZqNc-Cqwa-kOzogcLtuM7OziY3unR053ffnQv33083wU2O8g', isStatic: false }];
-                inventory = MOCK_INVENTORY.map(item => ({...item, id: item.id + '_' + Date.now().toString().slice(-4)}));
+                inventory = MOCK_INVENTORY.map(item => ({ ...item, id: item.id + '_' + Date.now().toString().slice(-4) }));
             }
             inventoryCache.set(steamId, { inventory, timestamp: Date.now() });
         }

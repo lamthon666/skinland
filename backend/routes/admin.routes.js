@@ -125,13 +125,14 @@ router.get('/users/:id/history', requireAdmin, async (req, res) => {
 });
 
 router.get('/giftcodes', requireAdmin, async (req, res) => {
-    const [codes] = await pool.query(`SELECT g.*, u.username as used_by_name FROM gift_codes g LEFT JOIN users u ON g.used_by = u.id ORDER BY g.id DESC`);
+    const [codes] = await pool.query(`SELECT * FROM gift_codes ORDER BY id DESC`);
     res.json({ success: true, codes });
 });
 
 router.post('/giftcodes', requireAdmin, async (req, res) => {
     try {
-        await pool.query('INSERT INTO gift_codes (code, value) VALUES (?, ?)', [req.body.code.toUpperCase(), req.body.value]);
+        const maxUses = req.body.maxUses || 1;
+        await pool.query('INSERT INTO gift_codes (code, value, max_uses, current_uses) VALUES (?, ?, ?, 0)', [req.body.code.toUpperCase(), req.body.value, maxUses]);
         res.json({ success: true, message: "Code created successfully!" });
     } catch (error) { res.status(400).json({ success: false, message: "This code already exists!" }); }
 });

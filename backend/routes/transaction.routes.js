@@ -19,9 +19,14 @@ router.post('/redeem', strictLimiter, async (req, res) => {
     const conn = await pool.getConnection();
     await conn.beginTransaction();
     try {
-        const [codes] = await conn.query('SELECT * FROM gift_codes WHERE code = ? AND is_used = 0 FOR UPDATE', [req.body.code.trim().toUpperCase()]);
-        if (codes.length === 0) { await conn.rollback(); return res.status(404).json({ success: false, message: "Invalid code." }); }
-        await conn.query('UPDATE gift_codes SET is_used = 1, used_by = ?, used_at = NOW() WHERE id = ?', [req.user.id, codes[0].id]);
+        const [codes] = await conn.query('SELECT * FROM gift_codes WHERE code = ? AND current_uses < max_uses FOR UPDATE', [req.body.code.trim().toUpperCase()]);
+        if (codes.length === 0) { await conn.rollback(); return res.status(404).json({ success: false, message: "Invalid or expired code." }); }
+        
+        const [used] = await conn.query('SELECT id FROM user_gift_codes WHERE user_id = ? AND code_id = ?', [req.user.id, codes[0].id]);
+        if (used.length > 0) { await conn.rollback(); return res.status(400).json({ success: false, message: "You have already used this code." }); }
+
+        await conn.query('UPDATE gift_codes SET current_uses = current_uses + 1 WHERE id = ?', [codes[0].id]);
+        await conn.query('INSERT INTO user_gift_codes (user_id, code_id) VALUES (?, ?)', [req.user.id, codes[0].id]);
         await conn.query('UPDATE users SET balance = balance + ? WHERE id = ?', [codes[0].value, req.user.id]);
         await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "PROMO_CODE", ?, ?)', [req.user.id, `Redeem: ${codes[0].code}`, codes[0].value]);
         const [user] = await conn.query('SELECT balance FROM users WHERE id = ?', [req.user.id]);
@@ -96,7 +101,15 @@ router.post('/buy', strictLimiter, async (req, res) => {
         const uniqueItemIds = [...new Set(req.body.itemIds)];
         const placeholders = uniqueItemIds.map(() => '?').join(',');
         const [items] = await conn.query(`SELECT o.id, s.name, o.price, o.seller_id, o.asset_id FROM skin_offers o JOIN skins s ON o.skin_id = s.id WHERE o.id IN (${placeholders}) FOR UPDATE`, uniqueItemIds);
-        if (items.length !== uniqueItemIds.length || items.some(i => i.seller_id === req.user.id)) { await conn.rollback(); return res.status(400).json({ success: false }); }
+        if (items.length !== uniqueItemIds.length) { 
+            await conn.rollback(); 
+            return res.status(400).json({ success: false, message: "Mặt hàng này đã bị người khác mua hoặc không còn tồn tại!" }); 
+        }
+        
+        if (items.some(i => i.seller_id === req.user.id)) { 
+            await conn.rollback(); 
+            return res.status(400).json({ success: false, message: "Bạn không thể tự mua đồ do chính mình đăng bán!" }); 
+        }
 
         const actualTotalAmount = items.reduce((sum, item) => sum + parseFloat(item.price), 0);
         const [userRows] = await conn.query('SELECT balance FROM users WHERE id = ? FOR UPDATE', [req.user.id]);

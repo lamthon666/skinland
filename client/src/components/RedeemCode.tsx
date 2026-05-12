@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Gift, ArrowRight, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../config/api';
 
 interface Props {
   isOpen: boolean;
@@ -21,9 +22,10 @@ const RedeemCode: React.FC<Props> = ({ isOpen, onClose }) => {
     const toastId = toast.loading('Đang kiểm tra mã...');
 
     try {
-      const response = await fetch('/api/redeem', {
+      const response = await fetch(`${API_BASE}/api/redeem`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ code })
       });
       
