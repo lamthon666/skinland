@@ -158,19 +158,16 @@ router.post('/buy', strictLimiter, async (req, res) => {
 
         await conn.query(`UPDATE users SET withdrawable_balance = LEAST(withdrawable_balance, GREATEST(0, balance - ?)), balance = balance - ? WHERE id = ?`, [actualTotalAmount, actualTotalAmount, req.user.id]);
         for (const item of items) {
-            await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "BUY", ?, ?)', [req.user.id, item.name, item.price]);
+            await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "BUY", ?, ?)', [req.user.id, `Escrow Hold: ${item.name}`, item.price]);
             if (item.seller_id && item.seller_id !== 0) {
-                const sellerReceive = item.price * 0.95;
-                await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [sellerReceive, sellerReceive, item.seller_id]);
-                await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "P2P_SOLD", ?, ?)', [item.seller_id, `Sold: ${item.name}`, sellerReceive]);
-                await conn.query('INSERT INTO sold_assets (asset_id, user_id) VALUES (?, ?)', [item.asset_id, item.seller_id]);
-                req.io.to(`user_${item.seller_id}`).emit('notification', { title: "Item Sold!", message: `Sold ${item.name}`, type: 'success' });
+                await conn.query('INSERT INTO p2p_trades (seller_id, buyer_id, item_name, asset_id, price) VALUES (?, ?, ?, ?, ?)', [item.seller_id, req.user.id, item.name, item.asset_id, item.price]);
+                req.io.to(`user_${item.seller_id}`).emit('notification', { title: "Item Sold! Action Required", message: `Vui lòng gửi Trade Offer cho món đồ ${item.name}!`, type: 'info' });
             }
         }
         await conn.query(`DELETE FROM skin_offers WHERE id IN (${placeholders})`, uniqueItemIds);
         const [updatedUser] = await conn.query('SELECT balance FROM users WHERE id = ?', [req.user.id]);
         await conn.commit();
-        res.json({ success: true, message: "Bought!", newBalance: updatedUser[0].balance });
+        res.json({ success: true, message: "Thanh toán thành công! Tiền đang được tạm giữ, chờ người bán gửi đồ.", newBalance: updatedUser[0].balance });
     } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
 
@@ -254,6 +251,68 @@ router.post('/user/kyc', upload.array('documents', 2), handleUploadError, async 
 router.get('/settings/exchange-rate', async (req, res) => {
     const [rows] = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'exchange_rate'");
     res.json({ success: true, rate: rows.length > 0 ? parseFloat(rows[0].setting_value) : 25500 });
+});
+
+router.get('/p2p-trades', strictLimiter, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    try {
+        const [trades] = await pool.query(
+            `SELECT p.*, s.username as seller_name, b.username as buyer_name, b.trade_url as buyer_trade_url 
+             FROM p2p_trades p 
+             JOIN users s ON p.seller_id = s.id 
+             JOIN users b ON p.buyer_id = b.id 
+             WHERE p.seller_id = ? OR p.buyer_id = ? ORDER BY p.created_at DESC`,
+            [req.user.id, req.user.id]
+        );
+        res.json({ success: true, trades });
+    } catch (e) { res.status(500).json({ success: false }); }
+});
+
+router.post('/p2p-trades/:id/sent', strictLimiter, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    const conn = await pool.getConnection();
+    try {
+        const [rows] = await conn.query('SELECT * FROM p2p_trades WHERE id = ? AND seller_id = ? AND status = "pending_seller"', [req.params.id, req.user.id]);
+        if (rows.length === 0) return res.status(400).json({ success: false });
+        
+        await conn.query('UPDATE p2p_trades SET status = "pending_buyer" WHERE id = ?', [req.params.id]);
+        req.io.to(`user_${rows[0].buyer_id}`).emit('notification', { title: "Trade Offer Sent!", message: `Người bán đã gửi Trade Offer cho món đồ ${rows[0].item_name}. Vui lòng kiểm tra Steam và xác nhận!`, type: "info" });
+        res.json({ success: true, message: "Marked as sent!" });
+    } catch (e) { res.status(500).json({ success: false }); } finally { conn.release(); }
+});
+
+router.post('/p2p-trades/:id/received', strictLimiter, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+        const [rows] = await conn.query('SELECT * FROM p2p_trades WHERE id = ? AND buyer_id = ? AND status = "pending_buyer" FOR UPDATE', [req.params.id, req.user.id]);
+        if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false }); }
+        
+        const trade = rows[0];
+        const sellerReceive = trade.price * 0.95;
+
+        await conn.query('UPDATE p2p_trades SET status = "completed" WHERE id = ?', [trade.id]);
+        await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [sellerReceive, sellerReceive, trade.seller_id]);
+        await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "P2P_SOLD", ?, ?)', [trade.seller_id, `Sold: ${trade.item_name}`, sellerReceive]);
+        await conn.query('INSERT INTO sold_assets (asset_id, user_id) VALUES (?, ?)', [trade.asset_id, trade.seller_id]);
+
+        await conn.commit();
+        req.io.to(`user_${trade.seller_id}`).emit('notification', { title: "Item Sold!", message: `Giao dịch hoàn tất! Đã cộng $${sellerReceive.toFixed(2)}`, type: 'success' });
+        req.io.to(`user_${trade.seller_id}`).emit('force_balance_update');
+        res.json({ success: true, message: "Giao dịch hoàn tất!" });
+    } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
+});
+
+router.post('/p2p-trades/:id/dispute', strictLimiter, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    try {
+        const [rows] = await pool.query('SELECT * FROM p2p_trades WHERE id = ? AND (buyer_id = ? OR seller_id = ?)', [req.params.id, req.user.id, req.user.id]);
+        if (rows.length === 0 || rows[0].status === 'completed' || rows[0].status === 'cancelled') return res.status(400).json({ success: false });
+        
+        await pool.query('UPDATE p2p_trades SET status = "disputed" WHERE id = ?', [req.params.id]);
+        res.json({ success: true, message: "Đã mở khiếu nại! Admin sẽ kiểm tra." });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
 module.exports = router;

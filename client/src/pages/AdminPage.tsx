@@ -15,7 +15,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 // Initialize socket
 const socket = io(`${API_BASE}`, { withCredentials: true });
 
-type AdminTab = 'dashboard' | 'deposits' | 'withdrawals' | 'kyc' | 'bot_trades' | 'users' | 'market' | 'giftcodes' | 'broadcast' | 'settings';
+type AdminTab = 'dashboard' | 'deposits' | 'withdrawals' | 'kyc' | 'bot_trades' | 'p2p_disputes' | 'users' | 'market' | 'giftcodes' | 'broadcast' | 'settings';
 
 export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false);
@@ -32,6 +32,7 @@ export default function AdminPage() {
   const [giftcodes, setGiftcodes] = useState<any[]>([]);
   const [kycRequests, setKycRequests] = useState<any[]>([]); 
   const [botTrades, setBotTrades] = useState<any[]>([]);
+  const [p2pDisputes, setP2pDisputes] = useState<any[]>([]);
   
   // Pagination states
   const [userPage, setUserPage] = useState(1);
@@ -88,6 +89,7 @@ export default function AdminPage() {
     if (activeTab === 'giftcodes') fetch(`${apiBase}/giftcodes`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setGiftcodes(d.codes));
     if (activeTab === 'kyc') fetch(`${apiBase}/kyc`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setKycRequests(d.requests));
     if (activeTab === 'bot_trades') fetch(`${apiBase}/bot-trades`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setBotTrades(d.botTrades));
+    if (activeTab === 'p2p_disputes') fetch(`${apiBase}/p2p-disputes`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setP2pDisputes(d.disputes));
   };
 
   const fetchExchangeRate = () => {
@@ -175,6 +177,11 @@ export default function AdminPage() {
   
   const handleActionBotTrade = (id: number, action: 'approve' | 'reject') => {
     fetch(`${API_BASE}/api/admin/bot-trades/${id}/${action}`, { method: 'POST', credentials: 'include' }).then(res => res.json()).then(data => { toast.success(data.message); fetchAllData(); });
+  };
+  
+  const handleResolveDispute = (id: number, action: 'refund_buyer' | 'force_payout_seller') => {
+    fetch(`${API_BASE}/api/admin/p2p-disputes/${id}/resolve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ action }) })
+      .then(res => res.json()).then(data => { toast.success(data.message); fetchAllData(); });
   };
   
   const handleDelistMarket = (id: number) => {
@@ -288,6 +295,7 @@ export default function AdminPage() {
             { id: 'withdrawals', icon: Landmark, label: 'Withdrawals' },
             { id: 'kyc', icon: ShieldCheck, label: 'KYC Approvals' },
             { id: 'bot_trades', icon: Zap, label: 'Bot Trades' },
+            { id: 'p2p_disputes', icon: ShieldAlert, label: 'P2P Disputes' },
             { id: 'users', icon: Users, label: 'Players' },
             { id: 'market', icon: ShoppingBag, label: 'Market' },
             { id: 'giftcodes', icon: Gift, label: 'Giftcodes' },
@@ -301,6 +309,9 @@ export default function AdminPage() {
               )}
               {btn.id === 'bot_trades' && botTrades.filter(b => b.status === 'pending').length > 0 && (
                 <span className="ml-auto bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{botTrades.filter(b => b.status === 'pending').length}</span>
+              )}
+              {btn.id === 'p2p_disputes' && p2pDisputes.length > 0 && (
+                <span className="ml-auto bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{p2pDisputes.length}</span>
               )}
             </button>
           ))}
@@ -769,6 +780,32 @@ export default function AdminPage() {
                       </td>
                     </tr>
                   )})}
+                </tbody>
+              </table>
+            )}
+
+            {/* P2P DISPUTES */}
+            {activeTab === 'p2p_disputes' && (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#201545] text-[10px] uppercase tracking-widest text-gray-400 font-black">
+                    <th className="p-5">Trade ID</th><th className="p-5">Item</th><th className="p-5">Seller</th><th className="p-5">Buyer</th><th className="p-5">Price</th><th className="p-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5 font-bold">
+                  {p2pDisputes.map(d => (
+                    <tr key={d.id} className="hover:bg-white/5 transition-colors">
+                      <td className="p-5 text-xs text-gray-500 font-mono">#{d.id}</td>
+                      <td className="p-5 text-sm">{d.item_name}</td>
+                      <td className="p-5 text-xs text-purple-400">{d.seller_name}</td>
+                      <td className="p-5 text-xs text-blue-400">{d.buyer_name}</td>
+                      <td className="p-5 text-green-400 font-black">${parseFloat(d.price).toFixed(2)}</td>
+                      <td className="p-5 text-right space-x-2">
+                          <button onClick={() => handleResolveDispute(d.id, 'refund_buyer')} className="bg-blue-500 text-white px-4 py-2 rounded-lg text-[10px] font-black mr-2 uppercase">Refund Buyer</button>
+                          <button onClick={() => handleResolveDispute(d.id, 'force_payout_seller')} className="bg-purple-500 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase">Pay Seller</button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             )}

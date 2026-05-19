@@ -27,7 +27,20 @@ pool.getConnection()
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         `;
-        await connection.query(createTableQuery);
+        const createP2PTableQuery = `
+            CREATE TABLE IF NOT EXISTS p2p_trades (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                seller_id INT NOT NULL,
+                buyer_id INT NOT NULL,
+                item_name VARCHAR(255) NOT NULL,
+                asset_id VARCHAR(50) NOT NULL,
+                price DECIMAL(10,2) NOT NULL,
+                status ENUM('pending_seller', 'pending_buyer', 'completed', 'disputed', 'cancelled') DEFAULT 'pending_seller',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        `;
+        await connection.query(createP2PTableQuery);
+        
         connection.release();
     })
     .catch(err => {
