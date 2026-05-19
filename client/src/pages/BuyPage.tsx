@@ -106,7 +106,10 @@ const BuyPage: React.FC = () => {
     const matchExt = selectedExteriors.length === 0 || 
                      (skin.wearTier && selectedExteriors.some(e => e.replace('-', ' ').toLowerCase() === skinExt));
     const matchSubWeapon = selectedSubWeapons.length === 0 || 
-                           selectedSubWeapons.some(w => skin.name.includes(w) || skin.weaponType === w);
+                           selectedSubWeapons.some(w => 
+                             skin.name.toLowerCase().includes(w.toLowerCase()) || 
+                             (skin.weaponType && skin.weaponType.toLowerCase() === w.toLowerCase())
+                           );
     const isAboveMin = minPrice === '' || skin.price >= Number(minPrice);
     const isBelowMax = maxPrice === '' || skin.price <= Number(maxPrice);
     const matchPrice = isAboveMin && isBelowMax;
