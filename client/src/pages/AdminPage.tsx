@@ -6,23 +6,25 @@ import {
   Lock, CheckCircle,ExternalLink, Users, Gift, 
   DollarSign, Plus, Trash2, History, X, Settings, Landmark, 
   ShoppingBag, Megaphone, ShieldAlert, Filter, Mail, ShieldCheck,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, LayoutDashboard, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { io } from 'socket.io-client';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 // Initialize socket
 const socket = io(`${API_BASE}`, { withCredentials: true });
 
-type AdminTab = 'deposits' | 'withdrawals' | 'kyc' | 'users' | 'market' | 'giftcodes' | 'broadcast' | 'settings';
+type AdminTab = 'dashboard' | 'deposits' | 'withdrawals' | 'kyc' | 'users' | 'market' | 'giftcodes' | 'broadcast' | 'settings';
 
 export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<AdminTab>('deposits');
+  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
 
   // Data states
+  const [dashboardStats, setDashboardStats] = useState<any>(null);
   const [deposits, setDeposits] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
@@ -55,6 +57,11 @@ export default function AdminPage() {
     if (!isAdmin) return;
     const apiBase = `${API_BASE}/api/admin`;
     
+    if (activeTab === 'dashboard') {
+        fetch(`${apiBase}/dashboard-stats`, { credentials: 'include' })
+            .then(r => r.json())
+            .then(d => { if (d.success) setDashboardStats(d.stats); });
+    }
     if (activeTab === 'deposits') fetch(`${apiBase}/deposits`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setDeposits(d.deposits));
     if (activeTab === 'withdrawals') fetch(`${apiBase}/withdrawals`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setWithdrawals(d.withdrawals));
     if (activeTab === 'users') {
@@ -265,6 +272,7 @@ export default function AdminPage() {
         </div>
         <div className="space-y-1.5 flex-1">
           {[
+            { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
             { id: 'deposits', icon: DollarSign, label: 'Deposits' },
             { id: 'withdrawals', icon: Landmark, label: 'Withdrawals' },
             { id: 'kyc', icon: ShieldCheck, label: 'KYC Approvals' },
@@ -300,6 +308,63 @@ export default function AdminPage() {
 
         <div className="bg-[#1a1235] rounded-3xl border border-white/5 shadow-2xl overflow-hidden min-h-[600px] animate-in fade-in duration-300">
             
+            {/* 0. DASHBOARD */}
+            {activeTab === 'dashboard' && dashboardStats && (
+              <div className="p-8 space-y-8">
+                {/* Stats Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className="bg-[#0d091d] p-6 rounded-2xl border border-white/5 flex flex-col gap-2 relative overflow-hidden shadow-xl">
+                    <div className="absolute top-0 right-0 p-4 opacity-5"><Users size={64} /></div>
+                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Total Players</span>
+                    <span className="text-4xl font-black text-white z-10">{dashboardStats.totalUsers}</span>
+                  </div>
+                  <div className="bg-[#0d091d] p-6 rounded-2xl border border-white/5 flex flex-col gap-2 relative overflow-hidden shadow-xl">
+                    <div className="absolute top-0 right-0 p-4 opacity-5"><DollarSign size={64} /></div>
+                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Total Revenue</span>
+                    <span className="text-4xl font-black text-green-400 z-10">${parseFloat(dashboardStats.totalDeposits).toFixed(2)}</span>
+                  </div>
+                  <div className="bg-[#0d091d] p-6 rounded-2xl border border-white/5 flex flex-col gap-2 relative overflow-hidden shadow-xl">
+                    <div className="absolute top-0 right-0 p-4 opacity-5"><Landmark size={64} /></div>
+                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Total Withdrawals</span>
+                    <span className="text-4xl font-black text-red-400 z-10">${parseFloat(dashboardStats.totalWithdrawals).toFixed(2)}</span>
+                  </div>
+                  <div className="bg-[#0d091d] p-6 rounded-2xl border border-white/5 flex flex-col gap-2 relative overflow-hidden shadow-xl">
+                    <div className="absolute top-0 right-0 p-4 opacity-5"><History size={64} /></div>
+                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Pending Requests</span>
+                    <div className="flex items-center gap-4 mt-1 z-10">
+                      <div className="flex items-center gap-1.5 text-yellow-500"><ArrowDownRight size={20}/> <span className="font-black text-2xl">{dashboardStats.pendingDeposits}</span></div>
+                      <div className="flex items-center gap-1.5 text-orange-500"><ArrowUpRight size={20}/> <span className="font-black text-2xl">{dashboardStats.pendingWithdrawals}</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Chart Area */}
+                <div className="bg-[#0d091d] p-6 rounded-2xl border border-white/5 shadow-xl">
+                  <h3 className="text-xl font-black uppercase italic tracking-tighter mb-6">Revenue Overview (Last 7 Days)</h3>
+                  <div className="h-[300px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={dashboardStats.chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.8}/>
+                            <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+                          </linearGradient>
+                        </defs>
+                        <XAxis dataKey="date" stroke="#4b5563" fontSize={12} tickLine={false} axisLine={false} />
+                        <YAxis stroke="#4b5563" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val}`} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+                        <Tooltip 
+                          contentStyle={{ backgroundColor: '#1a1235', borderColor: '#8b5cf6', borderRadius: '8px' }}
+                          itemStyle={{ color: '#fff', fontWeight: 'bold' }}
+                        />
+                        <Area type="monotone" dataKey="amount" stroke="#8b5cf6" strokeWidth={3} fillOpacity={1} fill="url(#colorAmount)" />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* 1. DEPOSITS */}
             {activeTab === 'deposits' && (
               <table className="w-full text-left border-collapse">

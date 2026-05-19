@@ -168,4 +168,38 @@ router.post('/broadcast', requireAdmin, (req, res) => {
     res.json({ success: true, message: "Broadcast deployed successfully!" });
 });
 
+router.get('/dashboard-stats', requireAdmin, async (req, res) => {
+    try {
+        const [users] = await pool.query('SELECT COUNT(*) as totalUsers FROM users');
+        const [deposits] = await pool.query('SELECT COALESCE(SUM(amount), 0) as totalDeposits FROM deposits WHERE status = "approved"');
+        const [withdrawals] = await pool.query('SELECT COALESCE(SUM(amount), 0) as totalWithdrawals FROM withdrawals WHERE status = "approved"');
+        const [pendingDeps] = await pool.query('SELECT COUNT(*) as pendingDeposits FROM deposits WHERE status = "pending"');
+        const [pendingWds] = await pool.query('SELECT COUNT(*) as pendingWithdrawals FROM withdrawals WHERE status = "pending"');
+        
+        // For chart (last 7 days deposits)
+        const [chartData] = await pool.query(`
+            SELECT DATE_FORMAT(created_at, '%Y-%m-%d') as date, COALESCE(SUM(amount), 0) as amount 
+            FROM deposits 
+            WHERE status = 'approved' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            GROUP BY DATE_FORMAT(created_at, '%Y-%m-%d')
+            ORDER BY date ASC
+        `);
+
+        res.json({
+            success: true,
+            stats: {
+                totalUsers: users[0].totalUsers,
+                totalDeposits: deposits[0].totalDeposits,
+                totalWithdrawals: withdrawals[0].totalWithdrawals,
+                pendingDeposits: pendingDeps[0].pendingDeposits,
+                pendingWithdrawals: pendingWds[0].pendingWithdrawals,
+                chartData: chartData
+            }
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false });
+    }
+});
+
 module.exports = router;

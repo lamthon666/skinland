@@ -7,7 +7,7 @@ import { ShoppingCart, Gift, Plus, X, Trash2, ChevronRight, LogOut, History, Bac
 import RedeemCode from './RedeemCode';
 import DepositModal from './DepositModal'; 
 import WithdrawModal from './WithdrawModal';
-import NotificationBell from './NotificationBell'; // IMPORT CHUÔNG BÁO
+import NotificationBell from './NotificationBell';
 
 const Navbar: React.FC = () => {
   const navigate = useNavigate();
