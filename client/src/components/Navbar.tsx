@@ -98,7 +98,7 @@ const Navbar: React.FC = () => {
         {/* --- MENU CHÍNH --- */}
         <div className="absolute left-1/2 -translate-x-1/2 hidden lg:flex items-center gap-12 font-[800] text-[14px] tracking-[0.2em] uppercase">
           <Link to="/sell" className="text-white hover:text-purple-400 transition-colors">SELL SKINS</Link>
-          <Link to="/buy" className="text-purple-400 hover:text-purple-300 transition-colors">BUY SKINS</Link>
+          <Link to="/buy" className="text-white hover:text-purple-400 transition-colors">BUY SKINS</Link>
           <Link to="/reviews" className="text-white hover:text-purple-400 transition-colors">REVIEWS</Link>
           
           {/* NÚT FREE $10 -> MỞ REDEEM CODE */}
