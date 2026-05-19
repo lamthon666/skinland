@@ -3,7 +3,7 @@ import { API_BASE } from '../config/api';
 import React, { useState, useEffect } from 'react';
 
 import { useNavigate } from 'react-router-dom';
-import { Search, ChevronDown, ChevronUp, Check, SlidersHorizontal, Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, ChevronDown, ChevronUp, Check, SlidersHorizontal, Star } from 'lucide-react';
 import { Pagination, ConfigProvider, theme } from 'antd';
 
 const WEAPON_CATEGORIES = [
