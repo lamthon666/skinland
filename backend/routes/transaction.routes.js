@@ -58,36 +58,17 @@ router.post('/sell/instant', strictLimiter, async (req, res) => {
         await conn.commit();
         
         // Gửi thông báo ngay lập tức cho người bán
+        await conn.query('INSERT INTO bot_trades (user_id, items, payout_amount, status) VALUES (?, ?, ?, "pending")', [req.user.id, JSON.stringify(req.body.items), payoutAmount]);
+
+        req.io.emit('new_bot_trade_request'); // Notify admin
+
         req.io.to(`user_${req.user.id}`).emit('notification', { 
-            title: "Trade Offer Đang Xử Lý", 
-            message: "Vui lòng mở ứng dụng Steam và CHẤP NHẬN Trade Offer. (Hệ thống giả lập chờ 10s)", 
+            title: "Đang chờ Admin duyệt", 
+            message: "Vui lòng mở ứng dụng Steam và CHẤP NHẬN Trade Offer. Admin sẽ kiểm tra và cộng tiền cho bạn.", 
             type: "info" 
         });
 
-        // Giả lập bot Steam sau 10 giây sẽ tự hoàn thành trade offer
-        setTimeout(async () => {
-            try {
-                const conn2 = await pool.getConnection();
-                await conn2.beginTransaction();
-                await conn2.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [payoutAmount, payoutAmount, req.user.id]);
-                for (const item of req.body.items) {
-                    await conn2.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "INSTANT_SELL", ?, ?)', [req.user.id, `Sold Bot: ${item.name}`, item.price * 0.65]);
-                }
-                await conn2.commit();
-                conn2.release();
-
-                req.io.to(`user_${req.user.id}`).emit('notification', { 
-                    title: "Trade Offer Thành Công", 
-                    message: `Trade Accepted! Đã cộng $${payoutAmount.toFixed(2)} vào tài khoản.`, 
-                    type: "success" 
-                });
-                req.io.to(`user_${req.user.id}`).emit('force_balance_update');
-            } catch (e) {
-                console.error("Lỗi giả lập trade offer:", e);
-            }
-        }, 10000);
-
-        res.json({ success: true, message: `Trade offer đã được tạo! Đang chờ xác nhận.` });
+        res.json({ success: true, message: `Trade offer đã gửi. Chờ Admin duyệt để nhận tiền!` });
     } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
 

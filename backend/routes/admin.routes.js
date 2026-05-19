@@ -202,4 +202,57 @@ router.get('/dashboard-stats', requireAdmin, async (req, res) => {
     }
 });
 
+router.get('/bot-trades', requireAdmin, async (req, res) => {
+    try {
+        const [trades] = await pool.query(`SELECT t.*, u.username, u.avatar_url, u.steam_id FROM bot_trades t JOIN users u ON t.user_id = u.id ORDER BY t.created_at DESC`);
+        res.json({ success: true, botTrades: trades });
+    } catch (e) { res.status(500).json({ success: false }); }
+});
+
+router.post('/bot-trades/:id/approve', requireAdmin, async (req, res) => {
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+        const [rows] = await conn.query('SELECT * FROM bot_trades WHERE id = ? AND status = "pending" FOR UPDATE', [req.params.id]);
+        if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false }); }
+        const trade = rows[0];
+        
+        await conn.query('UPDATE bot_trades SET status = "completed" WHERE id = ?', [trade.id]);
+        await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [trade.payout_amount, trade.payout_amount, trade.user_id]);
+        
+        const items = typeof trade.items === 'string' ? JSON.parse(trade.items) : trade.items;
+        for (const item of items) {
+            await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "INSTANT_SELL", ?, ?)', [trade.user_id, `Sold Bot: ${item.name}`, item.price * 0.65]);
+        }
+        
+        await conn.commit();
+        req.io.to(`user_${trade.user_id}`).emit('notification', { title: "Trade Offer Thành Công", message: `Admin đã xác nhận trade. Đã cộng $${parseFloat(trade.payout_amount).toFixed(2)} vào tài khoản.`, type: "success" });
+        req.io.to(`user_${trade.user_id}`).emit('force_balance_update');
+        res.json({ success: true, message: "Approved bot trade!" });
+    } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
+});
+
+router.post('/bot-trades/:id/reject', requireAdmin, async (req, res) => {
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+        const [rows] = await conn.query('SELECT * FROM bot_trades WHERE id = ? AND status = "pending" FOR UPDATE', [req.params.id]);
+        if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false }); }
+        const trade = rows[0];
+        
+        await conn.query('UPDATE bot_trades SET status = "rejected" WHERE id = ?', [trade.id]);
+        
+        // Hoàn trả lại item vào kho cho user bằng cách xóa khỏi sold_assets
+        const items = typeof trade.items === 'string' ? JSON.parse(trade.items) : trade.items;
+        const itemIds = items.map(i => i.id);
+        if (itemIds.length > 0) {
+            await conn.query(`DELETE FROM sold_assets WHERE asset_id IN (${itemIds.map(()=>'?').join(',')}) AND user_id = ?`, [...itemIds, trade.user_id]);
+        }
+        
+        await conn.commit();
+        req.io.to(`user_${trade.user_id}`).emit('notification', { title: "Trade Offer Thất Bại", message: `Admin đã hủy trade của bạn do lỗi hoặc không nhận được đồ.`, type: "error" });
+        res.json({ success: true, message: "Rejected bot trade and returned items!" });
+    } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
+});
+
 module.exports = router;

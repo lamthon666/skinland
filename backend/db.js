@@ -15,8 +15,19 @@ const pool = mysql.createPool({
 });
 
 pool.getConnection()
-    .then(connection => {
+    .then(async (connection) => {
         console.log('✅ Kết nối MySQL thành công!');
+        const createTableQuery = `
+            CREATE TABLE IF NOT EXISTS bot_trades (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                items JSON NOT NULL,
+                payout_amount DECIMAL(10,2) NOT NULL,
+                status ENUM('pending', 'completed', 'rejected') DEFAULT 'pending',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        `;
+        await connection.query(createTableQuery);
         connection.release();
     })
     .catch(err => {

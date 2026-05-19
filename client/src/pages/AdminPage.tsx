@@ -6,7 +6,7 @@ import {
   Lock, CheckCircle,ExternalLink, Users, Gift, 
   DollarSign, Plus, Trash2, History, X, Settings, Landmark, 
   ShoppingBag, Megaphone, ShieldAlert, Filter, Mail, ShieldCheck,
-  ChevronLeft, ChevronRight, LayoutDashboard, ArrowUpRight, ArrowDownRight
+  ChevronLeft, ChevronRight, LayoutDashboard, ArrowUpRight, ArrowDownRight, Zap
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { io } from 'socket.io-client';
@@ -15,7 +15,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 // Initialize socket
 const socket = io(`${API_BASE}`, { withCredentials: true });
 
-type AdminTab = 'dashboard' | 'deposits' | 'withdrawals' | 'kyc' | 'users' | 'market' | 'giftcodes' | 'broadcast' | 'settings';
+type AdminTab = 'dashboard' | 'deposits' | 'withdrawals' | 'kyc' | 'bot_trades' | 'users' | 'market' | 'giftcodes' | 'broadcast' | 'settings';
 
 export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false);
@@ -31,6 +31,7 @@ export default function AdminPage() {
   const [marketItems, setMarketItems] = useState<any[]>([]);
   const [giftcodes, setGiftcodes] = useState<any[]>([]);
   const [kycRequests, setKycRequests] = useState<any[]>([]); 
+  const [botTrades, setBotTrades] = useState<any[]>([]);
   
   // Pagination states
   const [userPage, setUserPage] = useState(1);
@@ -86,6 +87,7 @@ export default function AdminPage() {
     }
     if (activeTab === 'giftcodes') fetch(`${apiBase}/giftcodes`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setGiftcodes(d.codes));
     if (activeTab === 'kyc') fetch(`${apiBase}/kyc`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setKycRequests(d.requests));
+    if (activeTab === 'bot_trades') fetch(`${apiBase}/bot-trades`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setBotTrades(d.botTrades));
   };
 
   const fetchExchangeRate = () => {
@@ -129,12 +131,17 @@ export default function AdminPage() {
         toast('New KYC Submission!', { icon: '🆔', style: { background: '#1a1235', color: '#fff' } });
         fetchAllData();
       });
+      socket.on('new_bot_trade_request', () => {
+        toast('New Bot Trade Pending!', { icon: '🤖', style: { background: '#1a1235', color: '#fff' } });
+        fetchAllData();
+      });
     }
     return () => {
       socket.off('new_deposit_request');
       socket.off('new_withdraw_request');
       socket.off('new_market_item');
       socket.off('new_kyc_request');
+      socket.off('new_bot_trade_request');
     };
   }, [isAdmin, activeTab]);
 
@@ -164,6 +171,10 @@ export default function AdminPage() {
   
   const handleActionWithdraw = (id: number, action: 'approve' | 'reject') => {
     fetch(`${API_BASE}/api/admin/withdrawals/${id}/${action}`, { method: 'POST', credentials: 'include' }).then(res => res.json()).then(data => { toast.success(data.message); fetchAllData(); });
+  };
+  
+  const handleActionBotTrade = (id: number, action: 'approve' | 'reject') => {
+    fetch(`${API_BASE}/api/admin/bot-trades/${id}/${action}`, { method: 'POST', credentials: 'include' }).then(res => res.json()).then(data => { toast.success(data.message); fetchAllData(); });
   };
   
   const handleDelistMarket = (id: number) => {
@@ -276,6 +287,7 @@ export default function AdminPage() {
             { id: 'deposits', icon: DollarSign, label: 'Deposits' },
             { id: 'withdrawals', icon: Landmark, label: 'Withdrawals' },
             { id: 'kyc', icon: ShieldCheck, label: 'KYC Approvals' },
+            { id: 'bot_trades', icon: Zap, label: 'Bot Trades' },
             { id: 'users', icon: Users, label: 'Players' },
             { id: 'market', icon: ShoppingBag, label: 'Market' },
             { id: 'giftcodes', icon: Gift, label: 'Giftcodes' },
@@ -286,6 +298,9 @@ export default function AdminPage() {
               <btn.icon size={18} /> {btn.label}
               {btn.id === 'kyc' && kycRequests.length > 0 && (
                 <span className="ml-auto bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{kycRequests.length}</span>
+              )}
+              {btn.id === 'bot_trades' && botTrades.filter(b => b.status === 'pending').length > 0 && (
+                <span className="ml-auto bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{botTrades.filter(b => b.status === 'pending').length}</span>
               )}
             </button>
           ))}
@@ -722,6 +737,40 @@ export default function AdminPage() {
                 <textarea value={broadcastMsg} onChange={e => setBroadcastMsg(e.target.value)} placeholder="Type announcement message here..." className="w-full h-44 bg-[#0d091d] border border-white/10 rounded-2xl p-6 text-white outline-none focus:border-purple-500 transition-all mb-8 font-medium" />
                 <button onClick={sendBroadcast} className="w-full bg-purple-600 hover:bg-purple-500 py-5 rounded-2xl font-black uppercase tracking-[0.3em] active:scale-95 transition-all shadow-xl shadow-purple-500/20">Fire Announcement</button>
               </div>
+            )}
+
+            {/* BOT TRADES */}
+            {activeTab === 'bot_trades' && (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#201545] text-[10px] uppercase tracking-widest text-gray-400 font-black">
+                    <th className="p-5">User</th><th className="p-5">Payout Amount</th><th className="p-5">Items</th><th className="p-5">Status</th><th className="p-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5 font-bold">
+                  {botTrades.map(bt => {
+                      const items = typeof bt.items === 'string' ? JSON.parse(bt.items) : bt.items;
+                      return (
+                    <tr key={bt.id} className="hover:bg-white/5 transition-colors">
+                      <td className="p-5 flex items-center gap-3">
+                        <img src={bt.avatar_url} className="w-10 h-10 rounded-lg border border-white/10" alt="" />
+                        <div><p className="text-sm">{bt.username}</p><p className="text-[10px] text-gray-500 font-mono">{bt.steam_id}</p></div>
+                      </td>
+                      <td className="p-5 text-green-400 font-black text-lg">${parseFloat(bt.payout_amount).toFixed(2)}</td>
+                      <td className="p-5 text-xs text-gray-300">
+                          {items.length} item(s)
+                      </td>
+                      <td className="p-5"><span className={`text-[10px] px-3 py-1 rounded-full uppercase ${bt.status === 'pending' ? 'bg-yellow-500/10 text-yellow-500' : bt.status === 'completed' ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>{bt.status}</span></td>
+                      <td className="p-5 text-right space-x-2">
+                        {bt.status === 'pending' && (
+                          <><button onClick={() => handleActionBotTrade(bt.id, 'approve')} className="bg-green-500 text-black px-4 py-2 rounded-lg text-[10px] font-black mr-2 uppercase">Traded (Pay)</button>
+                          <button onClick={() => handleActionBotTrade(bt.id, 'reject')} className="bg-red-500 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase">Reject</button></>
+                        )}
+                      </td>
+                    </tr>
+                  )})}
+                </tbody>
+              </table>
             )}
 
             {/* 8. SETTINGS */}
