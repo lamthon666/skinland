@@ -10,6 +10,7 @@ interface Notif {
   message: string;
   time: Date;
   read: boolean;
+  actionUrl?: string;
 }
 
 export default function NotificationBell({ userId }: { userId?: number }) {
@@ -29,12 +30,13 @@ export default function NotificationBell({ userId }: { userId?: number }) {
 
     // Lắng nghe thông báo cá nhân
     newSocket.on('notification', (data) => {
-      const newNotif = {
+      const newNotif: Notif = {
         id: Math.random().toString(36).substr(2, 9),
         title: data.title,
         message: data.message,
         time: new Date(),
-        read: false
+        read: false,
+        actionUrl: data.actionUrl
       };
       setNotifications(prev => [newNotif, ...prev]);
       
@@ -45,6 +47,11 @@ export default function NotificationBell({ userId }: { userId?: number }) {
            <div>
              <h4 className="font-black text-sm uppercase tracking-wider">{data.title}</h4>
              <p className="text-xs text-gray-300 mt-1">{data.message}</p>
+             {data.actionUrl && (
+               <a href={data.actionUrl} target="_blank" rel="noreferrer" className="inline-block mt-2 text-[10px] bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-1.5 rounded uppercase tracking-widest transition-colors pointer-events-auto">
+                 Send Trade Offer
+               </a>
+             )}
            </div>
         </div>
       ), { duration: 5000, position: 'top-right' });
@@ -102,6 +109,11 @@ export default function NotificationBell({ userId }: { userId?: number }) {
                     <div key={n.id} className={`p-4 transition-colors hover:bg-white/5 ${n.read ? 'opacity-60' : 'bg-purple-500/5'}`}>
                       <h4 className={`text-sm font-bold ${n.read ? 'text-gray-400' : 'text-white'}`}>{n.title}</h4>
                       <p className="text-xs text-gray-400 mt-1 leading-relaxed">{n.message}</p>
+                      {n.actionUrl && (
+                        <a href={n.actionUrl} target="_blank" rel="noreferrer" className="inline-block mt-2 text-[10px] bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-1.5 rounded uppercase tracking-widest transition-colors" onClick={(e) => e.stopPropagation()}>
+                          Send Trade Offer
+                        </a>
+                      )}
                       <p className="text-[9px] text-gray-500 mt-2 font-bold uppercase tracking-widest">{n.time.toLocaleTimeString()}</p>
                     </div>
                   ))}

@@ -166,7 +166,12 @@ router.post('/buy', strictLimiter, async (req, res) => {
             await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "BUY", ?, ?)', [req.user.id, `Escrow Hold: ${item.name}`, item.price]);
             if (item.seller_id && item.seller_id !== 0) {
                 await conn.query('INSERT INTO p2p_trades (seller_id, buyer_id, item_name, asset_id, price) VALUES (?, ?, ?, ?, ?)', [item.seller_id, req.user.id, item.name, item.asset_id, item.price]);
-                req.io.to(`user_${item.seller_id}`).emit('notification', { title: "Vật phẩm đã bán! Gửi đồ ngay", message: `Vào trang History -> P2P Trades để lấy link Trade URL và gửi món đồ ${item.name} cho người mua!`, type: 'info' });
+                req.io.to(`user_${item.seller_id}`).emit('notification', { 
+                    title: "Vật phẩm đã bán! Gửi đồ ngay", 
+                    message: `Bạn đã bán được món đồ ${item.name}. Vui lòng click nút bên dưới để mở trang Steam Trade và gửi đồ cho người mua!`, 
+                    type: 'info',
+                    actionUrl: userRows[0].trade_url
+                });
             }
         }
         await conn.query(`DELETE FROM skin_offers WHERE id IN (${placeholders})`, uniqueItemIds);
