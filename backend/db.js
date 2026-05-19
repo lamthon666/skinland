@@ -39,6 +39,7 @@ pool.getConnection()
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         `;
+        await connection.query(createTableQuery);
         await connection.query(createP2PTableQuery);
         
         connection.release();
