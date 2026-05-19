@@ -44,6 +44,12 @@ router.post('/sell/instant', strictLimiter, async (req, res) => {
         const [existing] = await conn.query(`SELECT asset_id FROM sold_assets WHERE asset_id IN (${itemIds.map(()=>'?').join(',')}) FOR UPDATE`, itemIds);
         if (existing.length > 0) { await conn.rollback(); return res.status(400).json({ success: false, message: "Processed!" }); }
         let payoutAmount = req.body.items.reduce((sum, item) => sum + parseFloat(item.price), 0) * 0.65; 
+        
+        const [userCheck] = await conn.query('SELECT kyc_status FROM users WHERE id = ?', [req.user.id]);
+        if (payoutAmount > 100 && userCheck[0].kyc_status !== 'verified') {
+            await conn.rollback();
+            return res.status(403).json({ success: false, message: "KYC verification required for transactions over $100!" });
+        }
         await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [payoutAmount, payoutAmount, req.user.id]);
         for (const item of req.body.items) {
             await conn.query('INSERT INTO sold_assets (asset_id, user_id) VALUES (?, ?)', [item.id.toString(), req.user.id]);
@@ -61,6 +67,11 @@ router.post('/sell/p2p', strictLimiter, async (req, res) => {
     try {
         const safePrice = parseFloat(item.sellPrice || item.price);
         if (isNaN(safePrice) || safePrice <= 0) return res.status(400).json({ success: false });
+        
+        const [userCheck] = await pool.query('SELECT kyc_status FROM users WHERE id = ?', [req.user.id]);
+        if (safePrice > 100 && userCheck[0].kyc_status !== 'verified') {
+            return res.status(403).json({ success: false, message: "KYC verification required for listings over $100!" });
+        }
         const [existing] = await pool.query(`SELECT asset_id FROM skin_offers WHERE asset_id = ?`, [item.id.toString()]);
         if (existing.length > 0) return res.status(400).json({ success: false, message: "Listed!" });
 
@@ -125,7 +136,13 @@ router.post('/buy', strictLimiter, async (req, res) => {
         }
 
         const actualTotalAmount = items.reduce((sum, item) => sum + parseFloat(item.price), 0);
-        const [userRows] = await conn.query('SELECT balance FROM users WHERE id = ? FOR UPDATE', [req.user.id]);
+        const [userRows] = await conn.query('SELECT balance, kyc_status FROM users WHERE id = ? FOR UPDATE', [req.user.id]);
+        
+        if (actualTotalAmount > 100 && userRows[0].kyc_status !== 'verified') {
+            await conn.rollback();
+            return res.status(403).json({ success: false, message: "KYC verification required for purchases over $100!" });
+        }
+        
         if (parseFloat(userRows[0].balance) < actualTotalAmount) { await conn.rollback(); return res.status(400).json({ success: false, message: "Insufficient balance!" }); }
 
         await conn.query(`UPDATE users SET withdrawable_balance = LEAST(withdrawable_balance, GREATEST(0, balance - ?)), balance = balance - ? WHERE id = ?`, [actualTotalAmount, actualTotalAmount, req.user.id]);
