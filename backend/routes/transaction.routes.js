@@ -147,8 +147,13 @@ router.post('/buy', strictLimiter, async (req, res) => {
         }
 
         const actualTotalAmount = items.reduce((sum, item) => sum + parseFloat(item.price), 0);
-        const [userRows] = await conn.query('SELECT balance, kyc_status FROM users WHERE id = ? FOR UPDATE', [req.user.id]);
+        const [userRows] = await conn.query('SELECT balance, kyc_status, trade_url FROM users WHERE id = ? FOR UPDATE', [req.user.id]);
         
+        if (!userRows[0].trade_url || userRows[0].trade_url.trim() === '') {
+            await conn.rollback();
+            return res.status(400).json({ success: false, message: "Bạn phải cập nhật Trade URL trong phần Settings trước khi mua đồ!" });
+        }
+
         if (actualTotalAmount > 100 && userRows[0].kyc_status !== 'verified') {
             await conn.rollback();
             return res.status(403).json({ success: false, message: "KYC verification required for purchases over $100!" });
@@ -161,7 +166,7 @@ router.post('/buy', strictLimiter, async (req, res) => {
             await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "BUY", ?, ?)', [req.user.id, `Escrow Hold: ${item.name}`, item.price]);
             if (item.seller_id && item.seller_id !== 0) {
                 await conn.query('INSERT INTO p2p_trades (seller_id, buyer_id, item_name, asset_id, price) VALUES (?, ?, ?, ?, ?)', [item.seller_id, req.user.id, item.name, item.asset_id, item.price]);
-                req.io.to(`user_${item.seller_id}`).emit('notification', { title: "Item Sold! Action Required", message: `Vui lòng gửi Trade Offer cho món đồ ${item.name}!`, type: 'info' });
+                req.io.to(`user_${item.seller_id}`).emit('notification', { title: "Vật phẩm đã bán! Gửi đồ ngay", message: `Vào trang History -> P2P Trades để lấy link Trade URL và gửi món đồ ${item.name} cho người mua!`, type: 'info' });
             }
         }
         await conn.query(`DELETE FROM skin_offers WHERE id IN (${placeholders})`, uniqueItemIds);
