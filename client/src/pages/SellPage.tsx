@@ -261,7 +261,6 @@ const SellPage: React.FC = () => {
             ) : (
               <div className="col-span-full py-32 text-center text-gray-600 font-black uppercase tracking-[0.4em] opacity-50">Inventory is empty or private</div>
             )}
-            )}
           </div>
 
           {/* HIỂN THỊ NÚT PHÂN TRANG */}
