@@ -64,14 +64,27 @@ router.post('/sell/p2p', strictLimiter, async (req, res) => {
         const [existing] = await pool.query(`SELECT asset_id FROM skin_offers WHERE asset_id = ?`, [item.id.toString()]);
         if (existing.length > 0) return res.status(400).json({ success: false, message: "Listed!" });
 
+        const imageUrl = item.imageUrl || item.image_url || '';
+        const wearTier = item.wearTier || item.wear_tier || null;
+        
+        const guessWeaponType = (name) => {
+            if (name.includes('|')) return name.split('|')[0].trim();
+            if (name.includes('Knife') || name.includes('Bayonet') || name.includes('Karambit') || name.includes('Daggers')) return 'KNIFE';
+            if (name.includes('Gloves') || name.includes('Wraps')) return 'GLOVES';
+            if (name.includes('Sticker')) return 'STICKER';
+            if (name.includes('Agent')) return 'AGENT';
+            return 'OTHER';
+        };
+        const weaponType = guessWeaponType(item.name);
+
         let [skins] = await pool.query('SELECT id, weapon_type, image_url FROM skins WHERE name = ? LIMIT 1', [item.name]);
-        let skin_id = skins.length > 0 ? skins[0].id : (await pool.query('INSERT INTO skins (name, image_url, weapon_type) VALUES (?, ?, "OTHER")', [item.name, item.imageUrl || '']))[0].insertId;
+        let skin_id = skins.length > 0 ? skins[0].id : (await pool.query('INSERT INTO skins (name, image_url, weapon_type) VALUES (?, ?, ?)', [item.name, imageUrl, weaponType]))[0].insertId;
 
         const conn = await pool.getConnection();
         await conn.beginTransaction();
         try {
             await conn.query(`INSERT INTO skin_offers (skin_id, seller_id, wear_tier, float_value, price, is_locked, asset_id) VALUES (?, ?, ?, ?, ?, 0, ?)`, 
-                [skin_id, req.user.id, item.wearTier || null, item.float || null, safePrice, item.id.toString()]);
+                [skin_id, req.user.id, wearTier, item.float || null, safePrice, item.id.toString()]);
             await conn.commit();
             req.io.emit('new_market_item', { itemName: item.name, price: safePrice, imageUrl: item.imageUrl });
             res.json({ success: true, message: "Listed!" });
