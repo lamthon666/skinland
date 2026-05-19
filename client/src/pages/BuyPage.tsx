@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 
 import { useNavigate } from 'react-router-dom';
 import { Search, ChevronDown, ChevronUp, Check, SlidersHorizontal, Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Pagination, ConfigProvider, theme } from 'antd';
 
 const WEAPON_CATEGORIES = [
   { name: 'KNIFE', items: ['Karambit', 'Butterfly Knife', 'M9 Bayonet', 'Skeleton Knife', 'Talon Knife', 'Flip Knife'] },
@@ -123,14 +124,6 @@ const BuyPage: React.FC = () => {
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   );
-
-  // [MỚI] THUẬT TOÁN "SLIDING WINDOW" ĐỂ HIỂN THỊ NÚT PHÂN TRANG CHUYÊN NGHIỆP
-  const getVisiblePages = () => {
-    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
-    if (currentPage <= 3) return [1, 2, 3, 4, 5];
-    if (currentPage >= totalPages - 2) return [totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
-    return [currentPage - 2, currentPage - 1, currentPage, currentPage + 1, currentPage + 2];
-  };
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages) return;
@@ -404,37 +397,26 @@ const BuyPage: React.FC = () => {
 
           {/* HIỂN THỊ NÚT PHÂN TRANG */}
           {totalPages > 1 && (
-            <div className="flex justify-center items-center gap-4 mt-10">
-              <button 
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className="flex items-center justify-center w-10 h-10 rounded-lg bg-[#1a1235] border border-white/5 hover:bg-[#6b21a8] hover:border-[#6b21a8] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            <div className="flex justify-center items-center mt-10 w-full mb-8">
+              <ConfigProvider
+                theme={{
+                  algorithm: theme.darkAlgorithm,
+                  token: {
+                    colorPrimary: '#00e5ff',
+                    colorBgContainer: '#1a1235',
+                  },
+                }}
               >
-                <ChevronLeft size={20} className="text-white" />
-              </button>
-              
-              <div className="flex gap-2">
-                {getVisiblePages().map((page) => (
-                  <button
-                    key={page}
-                    onClick={() => handlePageChange(page)}
-                    className={`w-10 h-10 rounded-lg font-bold text-sm transition-all 
-                      ${currentPage === page 
-                        ? 'bg-[#00e5ff] text-[#130d26] shadow-[0_0_15px_rgba(0,229,255,0.4)]' 
-                        : 'bg-[#1a1235] border border-white/5 text-gray-400 hover:text-white hover:border-[#00e5ff]/50'}`}
-                  >
-                    {page}
-                  </button>
-                ))}
-              </div>
-
-              <button 
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className="flex items-center justify-center w-10 h-10 rounded-lg bg-[#1a1235] border border-white/5 hover:bg-[#6b21a8] hover:border-[#6b21a8] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-              >
-                <ChevronRight size={20} className="text-white" />
-              </button>
+                <Pagination 
+                  current={currentPage} 
+                  total={filteredAndSortedSkins.length} 
+                  pageSize={ITEMS_PER_PAGE} 
+                  onChange={handlePageChange}
+                  showSizeChanger={false}
+                  showQuickJumper
+                  showLessItems
+                />
+              </ConfigProvider>
             </div>
           )}
 

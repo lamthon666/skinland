@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 
 import { Search, Check, Wallet,ShieldCheck, Zap, Store, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { Pagination, ConfigProvider, theme } from 'antd';
 import { type SkinItem } from '../types';
 
 interface ExtendedSkinItem extends SkinItem {
@@ -16,6 +17,8 @@ const SellPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 24;
 
   // Tách hàm fetch riêng để có thể gọi lại sau khi Bán/Hủy bán
   const fetchInventory = () => {
@@ -45,6 +48,14 @@ const SellPage: React.FC = () => {
   };
 
   const filteredInventory = inventory.filter(item => item.name.toLowerCase().includes(searchQuery.toLowerCase()));
+
+  // Lắng nghe thay đổi tìm kiếm thì reset về trang 1
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
+  const totalPages = Math.ceil(filteredInventory.length / ITEMS_PER_PAGE);
+  const currentItems = filteredInventory.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   const handleSelectAll = () => {
     const selectableItems = filteredInventory.filter(item => !item.isListed);
@@ -200,8 +211,8 @@ const SellPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
-            {filteredInventory.length > 0 ? (
-              filteredInventory.map((item) => {
+            {currentItems.length > 0 ? (
+              currentItems.map((item) => {
                 const isSelected = selectedIds.includes(item.id);
                 return (
                   <div 
@@ -250,7 +261,33 @@ const SellPage: React.FC = () => {
             ) : (
               <div className="col-span-full py-32 text-center text-gray-600 font-black uppercase tracking-[0.4em] opacity-50">Inventory is empty or private</div>
             )}
+            )}
           </div>
+
+          {/* HIỂN THỊ NÚT PHÂN TRANG */}
+          {totalPages > 1 && (
+            <div className="flex justify-center items-center mt-10 w-full mb-8">
+              <ConfigProvider
+                theme={{
+                  algorithm: theme.darkAlgorithm,
+                  token: {
+                    colorPrimary: '#00e5ff',
+                    colorBgContainer: '#1a1235',
+                  },
+                }}
+              >
+                <Pagination 
+                  current={currentPage} 
+                  total={filteredInventory.length} 
+                  pageSize={ITEMS_PER_PAGE} 
+                  onChange={(page) => { setCurrentPage(page); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  showSizeChanger={false}
+                  showQuickJumper
+                  showLessItems
+                />
+              </ConfigProvider>
+            </div>
+          )}
         </div>
 
         {/* CỘT PHẢI: TÙY CHỌN BÁN */}
