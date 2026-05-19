@@ -5,6 +5,36 @@ const axios = require('axios');
 
 const inventoryCache = new Map();
 
+// BỘ NHỚ ĐỆM CHO GIÁ SKIN TỪ SKINPORT
+let globalSkinPrices = new Map();
+let lastPricesUpdate = 0;
+
+const updateSkinPrices = async () => {
+    try {
+        if (Date.now() - lastPricesUpdate < 12 * 60 * 60 * 1000 && globalSkinPrices.size > 0) return;
+        console.log("Fetching latest skin prices from Skinport...");
+        const res = await axios.get('https://api.skinport.com/v1/items?app_id=730&currency=USD', { timeout: 20000 });
+        if (res.data && Array.isArray(res.data)) {
+            const newMap = new Map();
+            res.data.forEach(item => {
+                if (item.market_hash_name && item.suggested_price) {
+                    newMap.set(item.market_hash_name, item.suggested_price);
+                }
+            });
+            globalSkinPrices = newMap;
+            lastPricesUpdate = Date.now();
+            console.log(`Successfully updated ${globalSkinPrices.size} skin prices from Skinport.`);
+        }
+    } catch (e) {
+        console.error("Failed to update skin prices from Skinport:", e.message);
+    }
+};
+
+// Chạy lần đầu khi khởi động server
+updateSkinPrices();
+// Tự động cập nhật mỗi 12 giờ
+setInterval(updateSkinPrices, 12 * 60 * 60 * 1000);
+
 // Lấy lịch sử giao dịch
 router.get('/history', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ success: false });
@@ -59,10 +89,18 @@ router.get('/inventory', async (req, res) => {
                         const exteriorTag = description.tags?.find(t => t.category === "Exterior");
                         const typeTag = description.tags?.find(t => t.category === "Type");
 
+                        const marketHashName = description.market_hash_name || description.market_name || description.name;
+                        let realPrice = globalSkinPrices.get(marketHashName);
+                        
+                        // Fallback nếu Skinport không có giá hoặc API bị lỗi
+                        if (!realPrice) {
+                            realPrice = parseFloat((Math.random() * 45 + 5).toFixed(2));
+                        }
+
                         return {
                             id: asset.assetid, name: description.name,
                             wearTier: exteriorTag ? exteriorTag.localized_tag_name.toUpperCase() : (typeTag ? typeTag.localized_tag_name.toUpperCase() : "STANDARD"),
-                            price: parseFloat((Math.random() * 45 + 5).toFixed(2)), imageUrl: imageUrl, isStatic: !exteriorTag
+                            price: realPrice, imageUrl: imageUrl, isStatic: !exteriorTag
                         };
                     }).filter(item => item !== null);
                 }
