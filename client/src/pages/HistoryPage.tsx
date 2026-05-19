@@ -181,8 +181,9 @@ const HistoryPage: React.FC = () => {
               <History size={64} className="text-gray-600 mb-4" />
               <p className="text-sm font-black uppercase tracking-[0.3em] text-gray-500">No transactions found</p>
             </div>
-            </>
           )}
+          </>
+        )}
 
           {activeTab === 'p2p' && (
             <>
