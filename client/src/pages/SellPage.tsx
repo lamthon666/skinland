@@ -112,7 +112,7 @@ const SellPage: React.FC = () => {
               id: item.id,
               name: item.name, 
               wear_tier: item.wearTier,
-              user_custom_price: item.price,
+              price: item.price,
               image_url: item.imageUrl || '' 
             }
           })
