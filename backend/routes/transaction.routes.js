@@ -50,14 +50,44 @@ router.post('/sell/instant', strictLimiter, async (req, res) => {
             await conn.rollback();
             return res.status(403).json({ success: false, message: "KYC verification required for transactions over $100!" });
         }
-        await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [payoutAmount, payoutAmount, req.user.id]);
+        
+        // Chỉ lưu vào sold_assets để đồ biến mất khỏi kho đồ trước
         for (const item of req.body.items) {
             await conn.query('INSERT INTO sold_assets (asset_id, user_id) VALUES (?, ?)', [item.id.toString(), req.user.id]);
-            await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "INSTANT_SELL", ?, ?)', [req.user.id, `Sold Bot: ${item.name}`, item.price * 0.65]);
         }
-        const [rows] = await conn.query('SELECT balance FROM users WHERE id = ?', [req.user.id]);
         await conn.commit();
-        res.json({ success: true, message: `Sold for $${payoutAmount.toFixed(2)}`, newBalance: rows[0].balance });
+        
+        // Gửi thông báo ngay lập tức cho người bán
+        req.io.to(`user_${req.user.id}`).emit('notification', { 
+            title: "Trade Offer Đang Xử Lý", 
+            message: "Vui lòng mở ứng dụng Steam và CHẤP NHẬN Trade Offer. (Hệ thống giả lập chờ 10s)", 
+            type: "info" 
+        });
+
+        // Giả lập bot Steam sau 10 giây sẽ tự hoàn thành trade offer
+        setTimeout(async () => {
+            try {
+                const conn2 = await pool.getConnection();
+                await conn2.beginTransaction();
+                await conn2.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [payoutAmount, payoutAmount, req.user.id]);
+                for (const item of req.body.items) {
+                    await conn2.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "INSTANT_SELL", ?, ?)', [req.user.id, `Sold Bot: ${item.name}`, item.price * 0.65]);
+                }
+                await conn2.commit();
+                conn2.release();
+
+                req.io.to(`user_${req.user.id}`).emit('notification', { 
+                    title: "Trade Offer Thành Công", 
+                    message: `Trade Accepted! Đã cộng $${payoutAmount.toFixed(2)} vào tài khoản.`, 
+                    type: "success" 
+                });
+                req.io.to(`user_${req.user.id}`).emit('force_balance_update');
+            } catch (e) {
+                console.error("Lỗi giả lập trade offer:", e);
+            }
+        }, 10000);
+
+        res.json({ success: true, message: `Trade offer đã được tạo! Đang chờ xác nhận.` });
     } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
 

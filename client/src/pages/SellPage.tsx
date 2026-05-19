@@ -76,11 +76,10 @@ const SellPage: React.FC = () => {
       const data = await res.json();
 
       if (data.success) {
-        window.dispatchEvent(new Event('balance-updated'));
         setSelectedIds([]);
         fetchInventory(); // Load lại kho đồ
-        toast.success(`Ting Ting! Đã cộng $${instantPayoutValue.toFixed(2)} vào tài khoản!`, {
-          duration: 4000,
+        toast.success(data.message, {
+          duration: 5000,
           style: { background: '#1a1235', color: '#00e5ff', border: '1px solid rgba(0,229,255,0.5)' }
         });
       } else {

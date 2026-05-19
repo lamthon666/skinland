@@ -60,6 +60,12 @@ function App() {
       });
     };
     socket.on('new_market_item', handleNewMarketItem);
+    
+    // Tự động load lại balance khi backend yêu cầu
+    const forceBalanceUpdate = () => {
+        window.dispatchEvent(new Event('balance-updated'));
+    };
+    socket.on('force_balance_update', forceBalanceUpdate);
 
     // ========================================================
     // PHẦN 2: THÔNG BÁO MẬT (CHỈ ADMIN MỚI THẤY)
