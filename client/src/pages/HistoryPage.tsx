@@ -2,9 +2,8 @@ import { API_BASE } from '../config/api';
 // src/pages/HistoryPage.tsx
 import React, { useState, useEffect } from 'react';
 
-import { History, ArrowUpRight, PlusCircle, Calendar, Tag, ChevronLeft, ChevronRight, ShieldAlert, CheckCircle, ExternalLink, Zap } from 'lucide-react';
+import { History, ArrowUpRight, PlusCircle, Calendar, Tag, ChevronLeft, ChevronRight, ShieldAlert, ExternalLink, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useAuth } from '../context/AuthContext';
 
 const HistoryPage: React.FC = () => {
   const [transactions, setTransactions] = useState<any[]>([]);
@@ -13,9 +12,15 @@ const HistoryPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const limit = 10; // Số lượng giao dịch mỗi trang
 
-  const { user } = useAuth();
+  const [user, setUser] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'transactions' | 'p2p'>('transactions');
   const [p2pTrades, setP2pTrades] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/auth/user`, { credentials: 'include' })
+      .then(res => res.json())
+      .then(data => { if (data.success) setUser(data.user); });
+  }, []);
 
   useEffect(() => {
     setLoading(true);
