@@ -89,7 +89,7 @@ const ItemDetailPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#130d26] text-white flex flex-col items-center justify-center">
         <div className="w-12 h-12 border-4 border-[#00e5ff] border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="font-black uppercase tracking-[0.3em] text-[#00e5ff] animate-pulse">Loading Offers...</p>
+        <p className="font-black uppercase tracking-[0.3em] text-[#00e5ff] animate-pulse">Đang tải danh sách bán...</p>
       </div>
     );
   }
@@ -118,7 +118,7 @@ const ItemDetailPage: React.FC = () => {
         
         {/* Nút Back */}
         <button onClick={() => navigate('/buy')} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors mb-8 font-bold text-sm uppercase tracking-widest">
-          <ArrowLeft size={16} /> Back to Marketplace
+          <ArrowLeft size={16} /> Quay lại Chợ
         </button>
 
         {/* ================= PHẦN TRÊN: THÔNG TIN TỔNG QUAN ================= */}
@@ -133,7 +133,7 @@ const ItemDetailPage: React.FC = () => {
               className="max-w-full max-h-[400px] object-contain drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative z-10 hover:scale-110 transition-transform duration-500" 
             />
             <button className="absolute bottom-6 bg-white/5 hover:bg-white/10 border border-white/10 text-white px-8 py-3 rounded-lg font-bold text-sm uppercase tracking-widest transition-colors flex items-center gap-2 backdrop-blur-md z-20">
-              <Crosshair size={16} /> Inspect in Game
+              <Crosshair size={16} /> Xem trong game
             </button>
           </div>
 
@@ -150,7 +150,7 @@ const ItemDetailPage: React.FC = () => {
             </p>
             
             <div className="bg-[#1a1235] rounded-2xl border border-white/5 p-8 mb-8 shadow-lg">
-              <p className="text-gray-500 font-bold uppercase tracking-widest text-xs mb-1">Cheapest Offer</p>
+              <p className="text-gray-500 font-bold uppercase tracking-widest text-xs mb-1">Giá rẻ nhất</p>
               <p className="text-5xl font-black text-[#00e5ff] tracking-tighter mb-8">
                 ${cheapestOffer ? parseFloat(cheapestOffer.price).toLocaleString('en-US', { minimumFractionDigits: 2 }) : 'N/A'}
               </p>
@@ -160,17 +160,17 @@ const ItemDetailPage: React.FC = () => {
                 onClick={() => handleBuyNow(cheapestOffer)}
                 className="w-full bg-[#6b21a8] hover:bg-[#7e22ce] disabled:bg-gray-800 text-white py-4.5 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all shadow-[0_15px_30px_rgba(107,33,168,0.4)] disabled:shadow-none active:scale-95 flex items-center justify-center gap-3"
               >
-                <ShoppingCart size={20} strokeWidth={3} /> Buy Best Offer
+                <ShoppingCart size={20} strokeWidth={3} /> Mua giá tốt nhất
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-[#1a1235] rounded-xl border border-white/5 p-5">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">Weapon Type</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">Loại vũ khí</p>
                 <p className="text-xl font-black text-white">{skinInfo.weapon_type}</p>
               </div>
               <div className="bg-[#1a1235] rounded-xl border border-white/5 p-5">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">Collection</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">Bộ sưu tập</p>
                 <p className="text-sm font-bold text-white uppercase truncate">The Skinland Col.</p>
               </div>
             </div>
@@ -181,7 +181,7 @@ const ItemDetailPage: React.FC = () => {
         <div className="w-full">
           <div className="flex items-center gap-3 border-b border-white/5 mb-6 pb-4">
             <h2 className="text-2xl font-black uppercase tracking-tighter flex items-center gap-3">
-              <span className="text-[#00e5ff]">{offers.length}</span> Offers Available
+              <span className="text-[#00e5ff]">{offers.length}</span> món đang bán
             </h2>
           </div>
 
@@ -209,7 +209,7 @@ const ItemDetailPage: React.FC = () => {
                   ) : (
                     <div className="flex flex-col justify-center h-full">
                       <span className="bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] w-fit">
-                        Static Item
+                        Đồ tĩnh
                       </span>
                       <p className="text-[13px] font-bold text-white mt-1.5 uppercase tracking-wide">
                         {skinInfo.weapon_type}
@@ -221,9 +221,9 @@ const ItemDetailPage: React.FC = () => {
                 {/* 3. Trade Lock Status */}
                 <div className="flex-grow flex items-center justify-center">
                   {offer.is_locked ? (
-                    <span className="flex items-center gap-1.5 text-[10px] text-red-400 font-bold uppercase tracking-widest bg-red-500/10 px-3 py-1.5 rounded-full"><Lock size={12}/> Locked</span>
+                    <span className="flex items-center gap-1.5 text-[10px] text-red-400 font-bold uppercase tracking-widest bg-red-500/10 px-3 py-1.5 rounded-full"><Lock size={12}/> Đang khóa</span>
                   ) : (
-                    <span className="flex items-center gap-1.5 text-[10px] text-green-400 font-bold uppercase tracking-widest bg-green-500/10 px-3 py-1.5 rounded-full"><Unlock size={12}/> Unlocked</span>
+                    <span className="flex items-center gap-1.5 text-[10px] text-green-400 font-bold uppercase tracking-widest bg-green-500/10 px-3 py-1.5 rounded-full"><Unlock size={12}/> Sẵn sàng</span>
                   )}
                 </div>
 
@@ -235,7 +235,7 @@ const ItemDetailPage: React.FC = () => {
                 {/* 5. Hành động */}
                 <div className="flex gap-2">
                   <button onClick={() => handleBuyNow(offer)} className="bg-white/5 hover:bg-white/10 text-white px-5 py-2.5 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all">
-                    Buy Now
+                    Mua ngay
                   </button>
                   <button 
                     onClick={() => handleAddToCart(offer)}
@@ -247,7 +247,7 @@ const ItemDetailPage: React.FC = () => {
               </div>
             )) : (
               <div className="text-center py-20 text-gray-500 font-bold uppercase tracking-widest bg-[#1a1235] border border-white/5 rounded-xl">
-                Currently no offers for this condition.
+                Hiện không có ai bán món đồ này.
               </div>
             )}
           </div>

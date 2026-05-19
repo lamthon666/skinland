@@ -69,15 +69,15 @@ const RedeemCode: React.FC<Props> = ({ isOpen, onClose }) => {
             <Gift size={28} className="text-[#fbbf24]" />
           </div>
           <div>
-            <h2 className="text-2xl font-black uppercase text-white tracking-tighter">Free $10 Bonus</h2>
-            <p className="text-[11px] font-bold tracking-widest text-[#00e5ff] uppercase">Enter promo code below</p>
+            <h2 className="text-2xl font-black uppercase text-white tracking-tighter">Nhận $10 Miễn Phí</h2>
+            <p className="text-[11px] font-bold tracking-widest text-[#00e5ff] uppercase">Nhập mã khuyến mãi bên dưới</p>
           </div>
         </div>
 
         <form onSubmit={handleRedeem} className="relative z-10 flex flex-col gap-5">
           <input 
             type="text" 
-            placeholder="PROMO CODE" 
+            placeholder="MÃ KHUYẾN MÃI" 
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             className="w-full bg-black/50 border border-white/10 focus:border-[#00e5ff] rounded-xl px-5 py-4 text-center text-white text-xl font-black tracking-[0.2em] placeholder:text-gray-600 focus:outline-none transition-colors"
@@ -87,7 +87,7 @@ const RedeemCode: React.FC<Props> = ({ isOpen, onClose }) => {
             disabled={isSubmitting || code.length === 0}
             className="w-full bg-[#fbbf24] hover:bg-[#f59e0b] disabled:bg-gray-800 text-black disabled:text-gray-500 py-4 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all shadow-[0_10px_20px_rgba(251,191,36,0.3)] disabled:shadow-none flex items-center justify-center gap-2 active:scale-95"
           >
-            {isSubmitting ? 'Verifying...' : 'Claim Reward'} <ArrowRight size={18} />
+            {isSubmitting ? 'Đang kiểm tra...' : 'Nhận Thưởng'} <ArrowRight size={18} />
           </button>
         </form>
       </div>

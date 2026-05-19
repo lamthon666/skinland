@@ -94,15 +94,15 @@ export default function NotificationBell({ userId }: { userId?: number }) {
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)}></div>
           <div className="absolute top-full right-0 mt-2 w-80 bg-[#1b1928] border border-white/10 rounded-2xl shadow-2xl z-50 overflow-hidden">
             <div className="p-4 border-b border-white/5 flex justify-between items-center bg-[#130d26]">
-              <h3 className="font-black text-sm uppercase tracking-widest text-white">Notifications</h3>
+              <h3 className="font-black text-sm uppercase tracking-widest text-white">Thông báo</h3>
               {unreadCount > 0 && (
-                <button onClick={markAllAsRead} className="text-[10px] text-purple-400 font-bold hover:text-white uppercase tracking-widest">Mark read</button>
+                <button onClick={markAllAsRead} className="text-[10px] text-purple-400 font-bold hover:text-white uppercase tracking-widest">Đánh dấu đã đọc</button>
               )}
             </div>
             
             <div className="max-h-80 overflow-y-auto custom-scrollbar bg-[#1a1235]">
               {notifications.length === 0 ? (
-                <div className="p-8 text-center text-gray-500 font-bold text-xs uppercase tracking-widest">No new notifications</div>
+                <div className="p-8 text-center text-gray-500 font-bold text-xs uppercase tracking-widest">Không có thông báo mới</div>
               ) : (
                 <div className="divide-y divide-white/5">
                   {notifications.map(n => (

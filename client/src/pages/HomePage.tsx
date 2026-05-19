@@ -53,12 +53,12 @@ const HomePage: React.FC = () => {
         {/* PHẦN TEXT BÊN TRÁI */}
         <div className="w-full md:w-1/2 space-y-9 z-10">
           <h1 className="text-5xl md:text-6xl font-black leading-tight tracking-tight max-w-lg">
-           Buy and sell CS2 / CS:GO skins <br /> 
+           Mua và bán đồ CS2 / CS:GO <br /> 
           </h1>
           
           <div className="flex gap-4 pt-1">
             <Link to="/buy" className="bg-[#6b21a8] hover:bg-[#7e22ce] transition-all duration-300 text-white font-bold py-4 px-12 rounded-lg text-sm tracking-widest uppercase shadow-lg shadow-purple-900/20 active:scale-95">
-              Trade Skins
+              Giao dịch ngay
             </Link>
           </div>
 
@@ -122,11 +122,11 @@ const HomePage: React.FC = () => {
       {/* --- FOOTER BADGES CỦA BẠN (Giữ nguyên) --- */}
       <div className="w-full bg-black/10 py-10 border-t border-white/5 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-10 flex flex-wrap justify-between gap-4">
-           <Badge text="Best prices" icon={<DollarSign size={22} />} />
-           <Badge text="No hidden fees" icon={<Eye size={22} />} />
-           <Badge text="Service 24/7" icon={<Clock size={22} />} />
-           <Badge text="100% secure" icon={<ShieldCheck size={22} />} />
-           <Badge text="Instant payout" icon={<Zap size={22} />} />
+           <Badge text="Giá tốt nhất" icon={<DollarSign size={22} />} />
+           <Badge text="Không phí ẩn" icon={<Eye size={22} />} />
+           <Badge text="Phục vụ 24/7" icon={<Clock size={22} />} />
+           <Badge text="Bảo mật 100%" icon={<ShieldCheck size={22} />} />
+           <Badge text="Rút tiền tức thì" icon={<Zap size={22} />} />
         </div>
       </div>
     </div>

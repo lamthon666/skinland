@@ -103,9 +103,9 @@ const CartPage: React.FC = () => {
         
         <div className="mb-10 flex items-center gap-4">
           <ShoppingCart size={32} className="text-[#00e5ff]" />
-          <h1 className="text-4xl font-black uppercase tracking-tight">Your Cart</h1>
+          <h1 className="text-4xl font-black uppercase tracking-tight">Giỏ hàng của bạn</h1>
           <span className="bg-purple-600/20 text-purple-400 px-3 py-1 rounded-full text-sm font-bold border border-purple-500/30">
-            {cartItems.length} items
+            {cartItems.length} món đồ
           </span>
         </div>
 
@@ -114,13 +114,13 @@ const CartPage: React.FC = () => {
             <div className="w-24 h-24 bg-white/5 rounded-full flex items-center justify-center mb-6">
               <ShoppingCart size={40} className="text-gray-500" />
             </div>
-            <h2 className="text-2xl font-black text-white uppercase tracking-widest mb-3">Cart is Empty</h2>
-            <p className="text-gray-400 mb-8 max-w-md">Looks like you haven't added any skins to your cart yet. Head over to the marketplace to find some epic loot!</p>
+            <h2 className="text-2xl font-black text-white uppercase tracking-widest mb-3">Giỏ hàng trống</h2>
+            <p className="text-gray-400 mb-8 max-w-md">Có vẻ như bạn chưa thêm món đồ nào vào giỏ. Hãy dạo quanh chợ để tìm những món đồ xịn sò nhé!</p>
             <button 
               onClick={() => navigate('/buy')}
               className="bg-[#00e5ff] hover:bg-cyan-400 text-[#130d26] px-8 py-4 rounded-xl font-black text-sm tracking-[0.1em] uppercase transition-all shadow-[0_0_20px_rgba(0,229,255,0.3)] active:scale-95"
             >
-              Browse Market
+              Dạo quanh chợ
             </button>
           </div>
         ) : (
@@ -149,7 +149,7 @@ const CartPage: React.FC = () => {
                     <button 
                       onClick={() => handleRemoveItem(item.cartId)}
                       className="w-10 h-10 bg-red-500/10 hover:bg-red-500 border border-red-500/20 hover:border-red-500 rounded-lg flex items-center justify-center text-red-500 hover:text-white transition-all"
-                      title="Remove from cart"
+                      title="Xóa khỏi giỏ hàng"
                     >
                       <Trash2 size={18} />
                     </button>
@@ -162,25 +162,25 @@ const CartPage: React.FC = () => {
             <aside className="bg-[#1a1235] rounded-2xl border border-white/5 shadow-2xl overflow-hidden sticky top-[100px]">
               <div className="p-6 border-b border-white/5 bg-[#201545]">
                 <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
-                  <Wallet className="text-[#00e5ff]" size={24} /> Order Summary
+                  <Wallet className="text-[#00e5ff]" size={24} /> Tóm tắt đơn hàng
                 </h2>
               </div>
 
               <div className="p-6">
                 <div className="space-y-4 mb-6">
                   <div className="flex justify-between text-sm font-bold text-gray-400">
-                    <span>Subtotal ({cartItems.length} items)</span>
+                    <span>Tạm tính ({cartItems.length} món)</span>
                     <span className="text-white">${totalAmount.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-sm font-bold text-gray-400">
-                    <span>Trading Fee</span>
-                    <span className="text-green-400">FREE</span>
+                    <span>Phí giao dịch</span>
+                    <span className="text-green-400">MIỄN PHÍ</span>
                   </div>
                 </div>
 
                 <div className="border-t border-white/10 pt-6 mb-8">
                   <div className="flex justify-between items-end">
-                    <span className="text-[12px] font-black uppercase tracking-[0.2em] text-gray-500">Total</span>
+                    <span className="text-[12px] font-black uppercase tracking-[0.2em] text-gray-500">Tổng cộng</span>
                     <span className="text-4xl font-black text-[#00e5ff] tracking-tighter">
                       ${totalAmount.toFixed(2)}
                     </span>
@@ -195,16 +195,16 @@ const CartPage: React.FC = () => {
                   {isProcessing ? (
                     <>
                       <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      Processing...
+                      Đang xử lý...
                     </>
                   ) : (
-                    <>Checkout <ArrowRight size={20} strokeWidth={3} /></>
+                    <>Thanh toán <ArrowRight size={20} strokeWidth={3} /></>
                   )}
                 </button>
                 
                 <div className="mt-5 flex items-center justify-center gap-2 text-[10px] font-bold text-gray-500 uppercase tracking-widest">
                   <ShieldCheck size={14} className="text-green-500"/>
-                  <span>Guaranteed Safe Delivery</span>
+                  <span>Đảm bảo giao hàng an toàn</span>
                 </div>
               </div>
             </aside>

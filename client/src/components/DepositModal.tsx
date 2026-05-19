@@ -164,7 +164,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
   const UploadSection = () => (
     <div className="mt-6 space-y-4">
       <div className="h-[1px] bg-white/10 w-full"></div>
-      <h3 className="text-white font-black text-sm uppercase tracking-widest text-center">Payment Verification</h3>
+      <h3 className="text-white font-black text-sm uppercase tracking-widest text-center">Xác minh Thanh toán</h3>
       
       <div className={`relative border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer overflow-hidden
         ${proofFile ? 'border-green-500 bg-green-500/10' : 'border-white/20 bg-black/20 hover:border-purple-500/50 hover:bg-purple-500/5'}`}
@@ -177,13 +177,13 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
           <div className="flex flex-col items-center gap-2">
             <div className="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center mb-1"><CheckCircle className="text-green-500" size={24} /></div>
             <p className="text-sm font-bold text-white truncate max-w-[200px]">{proofFile.name}</p>
-            <p className="text-[10px] text-green-400 font-black uppercase tracking-widest">Receipt Selected • Click to change</p>
+            <p className="text-[10px] text-green-400 font-black uppercase tracking-widest">Đã chọn hóa đơn • Nhấn để đổi</p>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2">
             <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mb-1"><Upload className="text-gray-400" size={24} /></div>
-            <p className="text-sm font-bold text-gray-300">Upload Transfer Receipt</p>
-            <p className="text-[10px] text-gray-500 font-black uppercase tracking-widest">JPG, PNG or PDF (Max 5MB)</p>
+            <p className="text-sm font-bold text-gray-300">Tải lên Hóa đơn chuyển khoản</p>
+            <p className="text-[10px] text-gray-500 font-black uppercase tracking-widest">JPG, PNG hoặc PDF (Tối đa 5MB)</p>
           </div>
         )}
       </div>
@@ -194,7 +194,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
         className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all
           ${!proofFile ? 'bg-[#1a1235] text-gray-600 cursor-not-allowed border border-white/5' : 'bg-[#2eec71] text-black hover:bg-[#25c45e] shadow-[0_0_20px_rgba(46,236,113,0.3)] active:scale-95'}`}
       >
-        {isSubmitting ? <><Loader2 className="animate-spin" size={18} /> Uploading...</> : 'Submit Proof'}
+        {isSubmitting ? <><Loader2 className="animate-spin" size={18} /> Đang tải lên...</> : 'Gửi Bằng chứng'}
       </button>
     </div>
   );
@@ -208,19 +208,19 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
         {step === 'input' && (
           <div className="overflow-y-auto custom-scrollbar">
             <div className="flex justify-between items-center p-6 border-b border-white/5 sticky top-0 bg-[#130d26] z-10">
-              <h2 className="text-2xl font-[900] text-white uppercase tracking-tighter">Add Funds</h2>
+              <h2 className="text-2xl font-[900] text-white uppercase tracking-tighter">Nạp tiền</h2>
               <button onClick={resetAndClose} className="text-gray-400 hover:text-white transition-colors"><X size={24} strokeWidth={3} /></button>
             </div>
 
             <div className="p-6 space-y-8">
               <div>
-                <p className="text-[11px] font-black text-gray-500 uppercase tracking-widest mb-3">Payment Method</p>
+                <p className="text-[11px] font-black text-gray-500 uppercase tracking-widest mb-3">Phương thức thanh toán</p>
                 <div className="grid grid-cols-4 gap-3">
                   {[
-                    { id: 'crypto', icon: Bitcoin, label: 'Crypto' },
-                    { id: 'bank', icon: Building, label: 'Bank' },
-                    { id: 'card', icon: CreditCard, label: 'Card' },
-                    { id: 'paypal', icon: Wallet, label: 'PayPal' }
+                    { id: 'crypto', icon: Bitcoin, label: 'Tiền ảo' },
+                    { id: 'bank', icon: Building, label: 'Ngân hàng' },
+                    { id: 'card', icon: CreditCard, label: 'Thẻ' },
+                    { id: 'paypal', icon: Wallet, label: 'Ví điện tử' }
                   ].map((m) => (
                     <button
                       key={m.id}
@@ -238,7 +238,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
               </div>
 
               <div>
-                <p className="text-[11px] font-black text-gray-500 uppercase tracking-widest mb-3">Amount (USD)</p>
+                <p className="text-[11px] font-black text-gray-500 uppercase tracking-widest mb-3">Số tiền (USD)</p>
                 <div className="grid grid-cols-5 gap-2 mb-4">
                   {quickAmounts.map(val => (
                     <button
@@ -260,7 +260,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                     value={amount}
                     onKeyDown={handleKeyDown}
                     onChange={handleAmountChange}
-                    placeholder="Custom Amount"
+                    placeholder="Nhập số tiền"
                     className="w-full bg-transparent text-white font-[900] text-lg pl-10 pr-12 py-4 outline-none placeholder:text-gray-600"
                   />
                 </div>
@@ -277,7 +277,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                 className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all
                   ${!amount || Number(amount) <= 0 ? 'bg-[#1a1235] text-gray-600 cursor-not-allowed border border-white/5' : 'bg-white text-black hover:bg-gray-200 shadow-[0_0_20px_rgba(255,255,255,0.3)] active:scale-95'}`}
               >
-                Continue ${amount || '0'} <ArrowRight size={18} strokeWidth={3} />
+                Tiếp tục ${amount || '0'} <ArrowRight size={18} strokeWidth={3} />
               </button>
             </div>
           </div>
@@ -287,7 +287,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
         {step === 'crypto_instruction' && (
           <div className="text-gray-200 flex flex-col h-full overflow-hidden">
             <div className="flex justify-between items-center p-5 border-b border-white/5 shrink-0 bg-[#1b1928]">
-              <button onClick={() => setStep('input')} className="flex items-center gap-2 text-gray-400 hover:text-white font-bold tracking-widest text-sm transition-colors"><ChevronLeft size={20} /> BACK</button>
+              <button onClick={() => setStep('input')} className="flex items-center gap-2 text-gray-400 hover:text-white font-bold tracking-widest text-sm transition-colors"><ChevronLeft size={20} /> QUAY LẠI</button>
               <div className="flex items-center gap-3">
                 <div className="w-7 h-7 bg-[#26a17b] rounded-full flex items-center justify-center text-white font-black text-xs relative">T<div className="absolute -bottom-1 -right-1 bg-red-500 w-3.5 h-3.5 rounded-full border border-[#1b1928] flex items-center justify-center"><span className="text-[7px] text-white">♦</span></div></div>
                 <h2 className="text-lg font-black tracking-widest uppercase">USDT - TRC-20</h2>
@@ -297,7 +297,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
 
             <div className="p-6 lg:p-8 space-y-6 overflow-y-auto custom-scrollbar">
               <div>
-                <p className="text-sm font-medium text-gray-300 mb-2">Deposit amount</p>
+                <p className="text-sm font-medium text-gray-300 mb-2">Số tiền nạp</p>
                 <div className="flex items-center gap-3">
                   <div className="flex-1 bg-[#12101a] py-4 px-6 rounded-xl border border-white/5 text-center"><span className="text-3xl font-black text-[#2eec71]">${amount}</span></div>
                   <div className="bg-[#242136] rounded-full p-1 border border-white/5"><ChevronLeft className="rotate-180 text-gray-500" size={16} /></div>
@@ -315,20 +315,20 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                 <div className="flex-1 space-y-3">
                   <div className="bg-[#12101a] border border-white/5 rounded-xl p-4 flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-gray-300 font-bold mb-1">Please send exactly:</p>
+                      <p className="text-xs text-gray-300 font-bold mb-1">Vui lòng chuyển đúng:</p>
                       <span className="text-xl font-black text-[#2eec71]">{cryptoAmount} USDT</span>
                     </div>
                     <button onClick={() => handleCopy(cryptoAmount, 'amount')} className={`px-4 py-2 rounded-lg font-bold text-xs tracking-widest uppercase transition-colors ${copiedAmount ? 'bg-green-500 text-white' : 'bg-white text-[#4c3a6b] hover:bg-gray-200'}`}>
-                      {copiedAmount ? 'Copied' : 'Copy'}
+                      {copiedAmount ? 'Đã chép' : 'Sao chép'}
                     </button>
                   </div>
                   <div className="bg-[#12101a] border border-white/5 rounded-xl p-4 flex items-center justify-between">
                     <div className="pr-4 overflow-hidden">
-                      <p className="text-xs text-gray-300 font-bold mb-1">to wallet address:</p>
+                      <p className="text-xs text-gray-300 font-bold mb-1">đến địa chỉ ví:</p>
                       <p className="text-sm font-bold text-[#2eec71] truncate">{WALLET_ADDRESS}</p>
                     </div>
                     <button onClick={() => handleCopy(WALLET_ADDRESS, 'address')} className={`px-4 py-2 rounded-lg font-bold text-xs tracking-widest uppercase transition-colors shrink-0 ${copiedAddress ? 'bg-green-500 text-white' : 'bg-white text-[#4c3a6b] hover:bg-gray-200'}`}>
-                      {copiedAddress ? 'Copied' : 'Copy'}
+                      {copiedAddress ? 'Đã chép' : 'Sao chép'}
                     </button>
                   </div>
                 </div>
@@ -343,7 +343,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
           <div className="flex flex-col h-full overflow-hidden text-gray-200">
             <div className="flex justify-between items-center p-5 border-b border-white/5 shrink-0 bg-[#1b1928]">
               <button onClick={() => setStep('input')} className="flex items-center gap-2 text-gray-400 hover:text-white font-bold tracking-widest text-sm transition-colors">
-                <ChevronLeft size={20} /> BACK
+                <ChevronLeft size={20} /> QUAY LẠI
               </button>
               <div className="flex items-center gap-3">
                 <div className="w-7 h-7 bg-blue-500 rounded-full flex items-center justify-center text-white font-black text-xs"><Building size={14}/></div>
@@ -356,7 +356,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
             
             <div className="p-6 lg:p-8 space-y-6 overflow-y-auto custom-scrollbar">
               <div>
-                <p className="text-sm font-medium text-gray-300 mb-2">Total to transfer</p>
+                <p className="text-sm font-medium text-gray-300 mb-2">Tổng tiền cần chuyển</p>
                 <div className="flex items-center gap-3">
                   <div className="flex-1 bg-[#12101a] py-4 px-6 rounded-xl border border-white/5 text-center flex flex-col items-center justify-center">
                     <span className="text-3xl font-black text-[#2eec71]">${amount}</span>
@@ -369,18 +369,18 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                       className={`absolute right-4 px-3 py-1.5 rounded-lg font-bold text-[10px] tracking-widest uppercase transition-colors
                         ${copiedVnd ? 'bg-green-500 text-white' : 'bg-white/10 text-gray-300 hover:bg-white/20'}`}
                     >
-                      {copiedVnd ? 'Copied' : 'Copy'}
+                      {copiedVnd ? 'Đã chép' : 'Sao chép'}
                     </button>
                   </div>
                 </div>
-                <p className="text-[10px] text-gray-500 text-right mt-2 uppercase tracking-widest">Exchange Rate: 1 USD = {exchangeRate.toLocaleString('vi-VN')} ₫</p>
+                <p className="text-[10px] text-gray-500 text-right mt-2 uppercase tracking-widest">Tỉ giá: 1 USD = {exchangeRate.toLocaleString('vi-VN')} ₫</p>
               </div>
 
               {(method === 'card' || method === 'paypal') ? (
                 <div className="bg-yellow-500/10 border border-yellow-500/20 p-6 rounded-xl text-center space-y-3">
                   <Wallet className="mx-auto text-yellow-500" size={32} />
                   <p className="text-yellow-500 font-bold text-sm leading-relaxed">
-                    Automatic Card/PayPal processing is under maintenance. <br/> Please contact Admin via Discord or Fanpage to process this payment manually.
+                    Hệ thống nạp qua Thẻ/PayPal đang bảo trì. <br/> Vui lòng liên hệ Admin qua Discord hoặc Fanpage để nạp tiền thủ công.
                   </p>
                 </div>
               ) : (
@@ -392,14 +392,14 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                       className="w-[200px] h-[200px] object-contain"
                     />
                     <div className="mt-2 text-center flex items-center justify-center gap-1 text-[#1b1928] font-bold">
-                       <QrCode size={14}/> <span className="text-[10px] uppercase tracking-widest">Scan to Pay</span>
+                       <QrCode size={14}/> <span className="text-[10px] uppercase tracking-widest">Quét mã để thanh toán</span>
                     </div>
                   </div>
 
                   <div className="flex-1 space-y-3">
                     <div className="bg-[#12101a] border border-white/5 rounded-xl p-4 flex items-center justify-between">
                       <div>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-1">Bank & Account Name</p>
+                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-1">Ngân hàng & Tên tài khoản</p>
                         <p className="text-sm font-black text-white">{BANK_DETAILS.bank.toUpperCase()}</p>
                         <p className="text-xs font-bold text-gray-400">{BANK_DETAILS.name}</p>
                       </div>
@@ -407,22 +407,22 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                     
                     <div className="bg-[#12101a] border border-white/5 rounded-xl p-4 flex items-center justify-between">
                       <div>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-1">Account Number</p>
+                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-1">Số tài khoản</p>
                         <span className="text-xl font-black text-[#2eec71]">{BANK_DETAILS.number}</span>
                       </div>
                       <button onClick={() => handleCopy(BANK_DETAILS.number, 'address')} className={`px-4 py-2 rounded-lg font-bold text-xs tracking-widest uppercase transition-colors ${copiedAddress ? 'bg-green-500 text-white' : 'bg-white/10 text-white hover:bg-white/20'}`}>
-                        {copiedAddress ? 'Copied' : 'Copy'}
+                        {copiedAddress ? 'Đã chép' : 'Sao chép'}
                       </button>
                     </div>
 
                     <div className="bg-purple-500/10 border border-purple-500/30 rounded-xl p-4 flex items-center justify-between relative overflow-hidden">
                       <div className="absolute top-0 left-0 w-1 h-full bg-purple-500"></div>
                       <div>
-                        <p className="text-[10px] text-purple-400 font-black uppercase tracking-widest mb-1">Transfer Memo (Required)</p>
+                        <p className="text-[10px] text-purple-400 font-black uppercase tracking-widest mb-1">Nội dung chuyển khoản (Bắt buộc)</p>
                         <span className="text-xl font-black text-white tracking-widest">{memoCode}</span>
                       </div>
                       <button onClick={() => handleCopy(memoCode, 'memo')} className={`px-4 py-2 rounded-lg font-bold text-xs tracking-widest uppercase transition-colors ${copiedMemo ? 'bg-green-500 text-white' : 'bg-purple-500 text-white hover:bg-purple-400'}`}>
-                        {copiedMemo ? 'Copied' : 'Copy'}
+                        {copiedMemo ? 'Đã chép' : 'Sao chép'}
                       </button>
                     </div>
                   </div>
@@ -441,13 +441,13 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
               <CheckCircle className="text-green-500" size={48} strokeWidth={2.5} />
             </div>
             <div>
-              <h2 className="text-3xl font-[900] text-white uppercase tracking-tighter mb-2">Proof Submitted!</h2>
+              <h2 className="text-3xl font-[900] text-white uppercase tracking-tighter mb-2">Đã gửi Bằng chứng!</h2>
               <p className="text-gray-400 font-medium text-sm leading-relaxed max-w-[300px] mx-auto">
-                Your payment receipt has been sent securely. Admin will verify the transaction and credit <span className="text-[#00e5ff] font-bold">${amount}</span> to your account shortly.
+                Hóa đơn thanh toán của bạn đã được gửi. Admin sẽ kiểm tra giao dịch và cộng <span className="text-[#00e5ff] font-bold">${amount}</span> vào tài khoản của bạn sớm nhất.
               </p>
             </div>
             <button onClick={resetAndClose} className="w-full bg-white text-black hover:bg-gray-200 py-4 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all shadow-[0_0_20px_rgba(255,255,255,0.2)] mt-auto">
-              Done
+              Hoàn tất
             </button>
           </div>
         )}

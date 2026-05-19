@@ -179,7 +179,7 @@ const SellPage: React.FC = () => {
     return (
       <div className="min-h-[calc(100vh-80px)] bg-[#130d26] text-white flex flex-col items-center justify-center">
         <div className="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="font-black uppercase tracking-[0.3em] text-purple-400 animate-pulse">Scanning Steam Inventory...</p>
+        <p className="font-black uppercase tracking-[0.3em] text-purple-400 animate-pulse">Đang quét kho đồ Steam...</p>
       </div>
     );
   }
@@ -192,20 +192,20 @@ const SellPage: React.FC = () => {
         <div className="flex-grow w-full">
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-[900] uppercase tracking-tighter mb-1">Select items to sell</h1>
+              <h1 className="text-3xl font-[900] uppercase tracking-tighter mb-1">Chọn đồ để bán</h1>
               <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">
-                Real Inventory: <span className="text-purple-400">{inventory.length} items found</span>
+                Kho đồ: <span className="text-purple-400">Tìm thấy {inventory.length} món</span>
               </p>
             </div>
 
             <div className="flex items-center gap-4">
               <button onClick={handleSelectAll} className="text-[11px] font-black uppercase tracking-[0.2em] text-[#00e5ff] hover:text-white transition-colors bg-[#1a1235] px-5 py-3 rounded-lg border border-white/5">
-                {selectedIds.length === filteredInventory.filter(i => !i.isListed).length && filteredInventory.filter(i => !i.isListed).length > 0 ? 'Deselect All' : 'Select All'}
+                {selectedIds.length === filteredInventory.filter(i => !i.isListed).length && filteredInventory.filter(i => !i.isListed).length > 0 ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
               </button>
               
               <div className="bg-[#1a1235] border border-white/5 rounded-lg flex items-center px-4 py-2.5 focus-within:border-purple-500/50 w-[280px]">
                 <Search size={16} className="text-gray-400 mr-2" />
-                <input type="text" placeholder="Search item name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="bg-transparent border-none outline-none text-[13px] font-bold text-white w-full placeholder:text-gray-500" />
+                <input type="text" placeholder="Tìm tên đồ..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="bg-transparent border-none outline-none text-[13px] font-bold text-white w-full placeholder:text-gray-500" />
               </div>
             </div>
           </div>
@@ -226,14 +226,14 @@ const SellPage: React.FC = () => {
                     {item.isListed && (
                        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/60 rounded-xl backdrop-blur-[2px]">
                           <div className="bg-yellow-500/20 text-yellow-500 border border-yellow-500 px-3 py-1.5 rounded-lg font-black tracking-widest text-[10px] uppercase shadow-[0_0_15px_rgba(234,179,8,0.3)] mb-4">
-                             Pending Market
+                             Đang treo chợ
                           </div>
                           <button 
                             onClick={(e) => handleCancelListing(e, item.id)} 
                             disabled={isProcessing}
                             className="bg-red-500/20 text-red-500 border border-red-500/50 hover:bg-red-500 hover:text-white px-4 py-2 rounded-lg font-bold text-[10px] uppercase tracking-widest transition-all z-50 flex items-center gap-1.5"
                           >
-                             <XCircle size={14} /> Cancel
+                             <XCircle size={14} /> Hủy
                           </button>
                        </div>
                     )}
@@ -259,7 +259,7 @@ const SellPage: React.FC = () => {
                 );
               })
             ) : (
-              <div className="col-span-full py-32 text-center text-gray-600 font-black uppercase tracking-[0.4em] opacity-50">Inventory is empty or private</div>
+              <div className="col-span-full py-32 text-center text-gray-600 font-black uppercase tracking-[0.4em] opacity-50">Kho đồ trống hoặc đang bị ẩn</div>
             )}
           </div>
 
@@ -294,17 +294,17 @@ const SellPage: React.FC = () => {
           <div className="bg-[#1a1235] rounded-2xl border border-white/5 shadow-2xl overflow-hidden">
             <div className="p-6 border-b border-white/5 bg-[#201545]">
               <h2 className="text-xl font-[900] uppercase tracking-tight flex items-center gap-3">
-                <Wallet className="text-purple-400" size={24} /> Trade Summary
+                <Wallet className="text-purple-400" size={24} /> Tóm tắt giao dịch
               </h2>
             </div>
 
             <div className="p-6">
               <div className="flex justify-between items-center text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
-                <span>Selected Items</span>
+                <span>Đã chọn</span>
                 <span>{selectedIds.length}</span>
               </div>
               <div className="flex justify-between items-center text-xs font-bold text-gray-400 uppercase tracking-widest mb-6">
-                <span>Total Market Value</span>
+                <span>Tổng giá trị</span>
                 <span className="text-white">${totalMarketValue.toFixed(2)}</span>
               </div>
 
@@ -313,7 +313,7 @@ const SellPage: React.FC = () => {
               {/* BÁN NHANH */}
               <div className="mb-4">
                 <div className="flex justify-between items-end mb-3">
-                  <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#00e5ff]">Instant Payout (65%)</span>
+                  <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#00e5ff]">Bán nhanh (65%)</span>
                   <span className="text-4xl font-[900] text-[#00e5ff] tracking-tighter">
                     ${instantPayoutValue.toFixed(2)}
                   </span>
@@ -323,20 +323,20 @@ const SellPage: React.FC = () => {
                   disabled={selectedIds.length === 0 || isProcessing}
                   className="w-full flex items-center justify-center gap-3 bg-purple-600 hover:bg-purple-500 disabled:bg-gray-800 disabled:text-gray-600 text-white py-4 rounded-xl font-black text-[14px] tracking-[0.1em] uppercase transition-all shadow-lg active:scale-95"
                 >
-                  {isProcessing ? 'Processing...' : <><Zap size={18} className="fill-white"/> Get Cash Now</>}
+                  {isProcessing ? 'Đang xử lý...' : <><Zap size={18} className="fill-white"/> Nhận tiền ngay</>}
                 </button>
               </div>
 
               <div className="flex items-center gap-4 my-6 opacity-50">
                 <div className="h-[1px] flex-1 bg-gray-400"></div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">OR</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">HOẶC</span>
                 <div className="h-[1px] flex-1 bg-gray-400"></div>
               </div>
 
               {/* TREO CHỢ */}
               <div>
                 <div className="flex justify-between items-end mb-3">
-                  <span className="text-[11px] font-black uppercase tracking-[0.2em] text-gray-400">Market Listing</span>
+                  <span className="text-[11px] font-black uppercase tracking-[0.2em] text-gray-400">Treo lên chợ</span>
                   <span className="text-2xl font-[900] text-white tracking-tighter">
                     ${totalMarketValue.toFixed(2)}
                   </span>
@@ -346,15 +346,15 @@ const SellPage: React.FC = () => {
                   disabled={selectedIds.length === 0 || isProcessing}
                   className="w-full flex items-center justify-center gap-3 bg-transparent border-2 border-white/20 hover:border-purple-500 hover:bg-purple-500/10 disabled:border-white/5 disabled:text-gray-600 text-white py-4 rounded-xl font-black text-[14px] tracking-[0.1em] uppercase transition-all active:scale-95"
                 >
-                  {isProcessing ? 'Processing...' : <><Store size={18}/> List on Market</>}
+                  {isProcessing ? 'Đang xử lý...' : <><Store size={18}/> Treo bán</>}
                 </button>
                 <p className="text-[9px] text-gray-500 text-center mt-3 font-bold uppercase tracking-widest">
-                  Items will remain in your inventory as "Pending" until sold.
+                  Đồ sẽ ở trạng thái "Đang treo chợ" cho đến khi có người mua.
                 </p>
               </div>
 
               <div className="mt-8 flex items-center justify-center gap-6 text-[9px] font-black text-gray-500 uppercase tracking-widest">
-                <span className="flex items-center gap-1.5"><ShieldCheck size={14} className="text-green-500"/> SSL Secure</span>
+                <span className="flex items-center gap-1.5"><ShieldCheck size={14} className="text-green-500"/> Bảo mật SSL</span>
               </div>
             </div>
           </div>

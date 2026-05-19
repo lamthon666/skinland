@@ -138,7 +138,7 @@ const BuyPage: React.FC = () => {
     return (
       <div className="min-h-[calc(100vh-80px)] bg-[#130d26] text-white flex flex-col items-center justify-center">
         <div className="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="font-black uppercase tracking-[0.3em] text-purple-400 animate-pulse">Loading Market...</p>
+        <p className="font-black uppercase tracking-[0.3em] text-purple-400 animate-pulse">Đang tải chợ...</p>
       </div>
     );
   }
@@ -158,7 +158,7 @@ const BuyPage: React.FC = () => {
               onClick={() => setIsExteriorOpen(!isExteriorOpen)}
               className="w-full flex items-center justify-between p-4 text-[13px] font-bold tracking-widest uppercase text-gray-300 hover:bg-white/5 transition-colors"
             >
-              EXTERIOR
+              NGOẠI THẤT
               {isExteriorOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
             {isExteriorOpen && (
@@ -183,7 +183,7 @@ const BuyPage: React.FC = () => {
               onClick={() => setIsPriceOpen(!isPriceOpen)}
               className="w-full flex items-center justify-between p-4 text-[13px] font-bold tracking-widest uppercase text-gray-300 hover:bg-white/5 transition-colors"
             >
-              PRICE
+              GIÁ
               {isPriceOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
             {isPriceOpen && (
@@ -255,7 +255,7 @@ const BuyPage: React.FC = () => {
                       onClick={() => handleSelectAll(category.items)}
                       className="flex items-center justify-between p-3.5 border-b border-white/5 cursor-pointer hover:bg-white/5 transition-colors"
                     >
-                      <span className="text-[#00e5ff] font-bold text-[14px]">Select All</span>
+                      <span className="text-[#00e5ff] font-bold text-[14px]">Chọn tất cả</span>
                       <div className={`w-[20px] h-[20px] rounded border flex items-center justify-center transition-colors 
                         ${category.items.every(i => selectedSubWeapons.includes(i)) ? 'bg-transparent border-[#00e5ff]' : 'border-gray-600'}`}>
                         {category.items.every(i => selectedSubWeapons.includes(i)) && <Check size={12} strokeWidth={3} className="text-[#00e5ff]" />}
@@ -292,7 +292,7 @@ const BuyPage: React.FC = () => {
               <Search size={20} className="text-gray-400 mr-3" />
               <input 
                 type="text" 
-                placeholder="Search for skins, agents, cases..." 
+                placeholder="Tìm kiếm skin, agent, hòm..." 
                 value={searchQuery} 
                 onChange={(e) => setSearchQuery(e.target.value)} 
                 className="bg-transparent border-none outline-none text-[15px] font-medium text-white w-full placeholder:text-gray-500" 
@@ -307,7 +307,7 @@ const BuyPage: React.FC = () => {
                 <div className="flex items-center gap-2 text-[15px] font-bold text-white">
                   <SlidersHorizontal size={18} className="text-gray-400" /> 
                   <span className="truncate">
-                    {sortOrder === 'asc' ? 'Low to High' : sortOrder === 'desc' ? 'High to Low' : 'Price'}
+                    {sortOrder === 'asc' ? 'Thấp đến Cao' : sortOrder === 'desc' ? 'Cao đến Thấp' : 'Giá'}
                   </span>
                 </div>
                 {isSortOpen ? <ChevronUp size={18} className="text-gray-400" /> : <ChevronDown size={18} className="text-gray-400" />}
@@ -320,21 +320,21 @@ const BuyPage: React.FC = () => {
                     className={`px-4 py-3.5 text-[14px] font-bold cursor-pointer transition-colors hover:bg-white/5
                       ${sortOrder === 'asc' ? 'text-[#00e5ff] bg-white/5' : 'text-gray-300'}`}
                   >
-                    Price: Low to High
+                    Giá: Thấp đến Cao
                   </div>
                   <div 
                     onClick={() => { setSortOrder('desc'); setIsSortOpen(false); }}
                     className={`px-4 py-3.5 text-[14px] font-bold cursor-pointer transition-colors border-t border-white/5 hover:bg-white/5
                       ${sortOrder === 'desc' ? 'text-[#00e5ff] bg-white/5' : 'text-gray-300'}`}
                   >
-                    Price: High to Low
+                    Giá: Cao đến Thấp
                   </div>
                   {sortOrder && (
                     <div 
                       onClick={() => { setSortOrder(null); setIsSortOpen(false); }}
                       className="px-4 py-3.5 text-[14px] font-bold text-red-400 hover:bg-red-500/10 cursor-pointer transition-colors border-t border-white/5"
                     >
-                      Clear Sorting
+                      Bỏ sắp xếp
                     </div>
                   )}
                 </div>
@@ -343,7 +343,7 @@ const BuyPage: React.FC = () => {
           </div>
 
           <div className="text-sm font-bold text-gray-500 uppercase tracking-widest mt-2">
-            Showing {filteredAndSortedSkins.length} items
+            Hiển thị {filteredAndSortedSkins.length} món đồ
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-2">
@@ -376,7 +376,7 @@ const BuyPage: React.FC = () => {
                     </p>
 
                     <div className="mt-auto">
-                      <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">{skin.stock} ON SALE STARTING AT</p>
+                      <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">{skin.stock} ĐANG BÁN TỪ</p>
                       <p className="text-3xl font-bold text-[#00e5ff]">${skin.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
                     </div>
                   </div>
@@ -386,14 +386,14 @@ const BuyPage: React.FC = () => {
                       onClick={(e) => { e.stopPropagation(); handleCardClick(skin); }} 
                       className="w-full h-10 bg-[#6b21a8] hover:bg-[#7e22ce] rounded-md flex items-center justify-center text-white font-bold transition-colors shadow-lg uppercase text-sm tracking-widest"
                     >
-                      View {skin.stock} Offers
+                      Xem {skin.stock} đang bán
                     </button>
                   </div>
                 </div>
               ))
             ) : (
               <div className="col-span-full py-20 text-center text-gray-500 font-bold uppercase tracking-widest">
-                No skins found matching your criteria.
+                Không tìm thấy món đồ nào phù hợp.
               </div>
             )}
           </div>

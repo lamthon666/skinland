@@ -59,7 +59,7 @@ const HistoryPage: React.FC = () => {
     return (
       <div className="min-h-[calc(100vh-80px)] bg-[#130d26] text-white flex flex-col items-center justify-center">
         <div className="w-12 h-12 border-4 border-[#00e5ff] border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="font-black uppercase tracking-[0.3em] text-[#00e5ff] animate-pulse">Loading History...</p>
+        <p className="font-black uppercase tracking-[0.3em] text-[#00e5ff] animate-pulse">Đang tải lịch sử...</p>
       </div>
     );
   }
@@ -82,16 +82,16 @@ const HistoryPage: React.FC = () => {
               <History size={36} className="text-purple-400" />
             </div>
             <div>
-              <h1 className="text-4xl font-black uppercase tracking-tight">Activities</h1>
+              <h1 className="text-4xl font-black uppercase tracking-tight">Hoạt động</h1>
               {activeTab === 'transactions' && (
-                <p className="text-gray-400 font-bold uppercase tracking-widest text-sm mt-1">Page {currentPage} of {totalPages}</p>
+                <p className="text-gray-400 font-bold uppercase tracking-widest text-sm mt-1">Trang {currentPage} / {totalPages}</p>
               )}
             </div>
           </div>
           
           <div className="flex bg-[#1a1235] p-1.5 rounded-2xl border border-white/5">
-            <button onClick={() => setActiveTab('transactions')} className={`px-6 py-3 rounded-xl font-black uppercase tracking-widest text-xs transition-all ${activeTab === 'transactions' ? 'bg-purple-600 text-white shadow-lg' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}>Transactions</button>
-            <button onClick={() => setActiveTab('p2p')} className={`px-6 py-3 rounded-xl font-black uppercase tracking-widest text-xs transition-all ${activeTab === 'p2p' ? 'bg-[#00e5ff] text-black shadow-lg shadow-[#00e5ff]/20' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}>P2P Trades</button>
+            <button onClick={() => setActiveTab('transactions')} className={`px-6 py-3 rounded-xl font-black uppercase tracking-widest text-xs transition-all ${activeTab === 'transactions' ? 'bg-purple-600 text-white shadow-lg' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}>Giao dịch</button>
+            <button onClick={() => setActiveTab('p2p')} className={`px-6 py-3 rounded-xl font-black uppercase tracking-widest text-xs transition-all ${activeTab === 'p2p' ? 'bg-[#00e5ff] text-black shadow-lg shadow-[#00e5ff]/20' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}>Giao dịch P2P</button>
           </div>
         </div>
 
@@ -103,10 +103,10 @@ const HistoryPage: React.FC = () => {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#201545] border-b border-white/10 text-[11px] font-black tracking-[0.2em] text-gray-400 uppercase">
-                    <th className="p-5 pl-8">Type</th>
-                    <th className="p-5">Item / Description</th>
-                    <th className="p-5">Date</th>
-                    <th className="p-5 text-right pr-8">Amount</th>
+                    <th className="p-5 pl-8">Loại</th>
+                    <th className="p-5">Món đồ / Mô tả</th>
+                    <th className="p-5">Thời gian</th>
+                    <th className="p-5 text-right pr-8">Số tiền</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
@@ -166,7 +166,7 @@ const HistoryPage: React.FC = () => {
                 </button>
                 
                 <div className="flex flex-col items-center">
-                    <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Current Page</span>
+                    <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Trang hiện tại</span>
                     <span className="font-black text-[#00e5ff] tracking-[0.3em] text-lg bg-[#1a1235] px-4 py-1 rounded-lg border border-purple-500/30">
                       {currentPage}
                     </span>
@@ -184,7 +184,7 @@ const HistoryPage: React.FC = () => {
           ) : (
             <div className="py-24 text-center flex flex-col items-center justify-center opacity-50">
               <History size={64} className="text-gray-600 mb-4" />
-              <p className="text-sm font-black uppercase tracking-[0.3em] text-gray-500">No transactions found</p>
+              <p className="text-sm font-black uppercase tracking-[0.3em] text-gray-500">Không có giao dịch nào</p>
             </div>
           )}
           </>
@@ -197,11 +197,11 @@ const HistoryPage: React.FC = () => {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-[#201545] border-b border-white/10 text-[11px] font-black tracking-[0.2em] text-gray-400 uppercase">
-                        <th className="p-5 pl-8">Role</th>
-                        <th className="p-5">Item</th>
-                        <th className="p-5">Counterparty</th>
-                        <th className="p-5">Status</th>
-                        <th className="p-5 text-right pr-8">Actions</th>
+                        <th className="p-5 pl-8">Vai trò</th>
+                        <th className="p-5">Món đồ</th>
+                        <th className="p-5">Đối tác</th>
+                        <th className="p-5">Trạng thái</th>
+                        <th className="p-5 text-right pr-8">Hành động</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
@@ -211,7 +211,7 @@ const HistoryPage: React.FC = () => {
                           <tr key={trade.id} className="hover:bg-white/5 transition-colors group">
                             <td className="p-5 pl-8">
                               <span className={`px-3 py-1.5 rounded-lg border font-black text-[10px] tracking-widest uppercase ${isSeller ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-blue-400 bg-blue-400/10 border-blue-400/20'}`}>
-                                {isSeller ? 'SELLER' : 'BUYER'}
+                                {isSeller ? 'NGƯỜI BÁN' : 'NGƯỜI MUA'}
                               </span>
                             </td>
                             <td className="p-5 font-bold text-sm text-gray-200">
@@ -224,7 +224,7 @@ const HistoryPage: React.FC = () => {
                               <div className="flex items-center gap-2">
                                 <span className="text-sm font-bold text-purple-400">{isSeller ? trade.buyer_name : trade.seller_name}</span>
                                 {isSeller && trade.buyer_trade_url && (
-                                  <button onClick={() => window.open(trade.buyer_trade_url, '_blank')} className="p-1.5 bg-white/5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors" title="Open Steam Trade">
+                                  <button onClick={() => window.open(trade.buyer_trade_url, '_blank')} className="p-1.5 bg-white/5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors" title="Mở Steam Trade">
                                     <ExternalLink size={14} />
                                   </button>
                                 )}
@@ -263,7 +263,7 @@ const HistoryPage: React.FC = () => {
               ) : (
                 <div className="py-24 text-center flex flex-col items-center justify-center opacity-50">
                   <Zap size={64} className="text-gray-600 mb-4" />
-                  <p className="text-sm font-black uppercase tracking-[0.3em] text-gray-500">No P2P Trades</p>
+                  <p className="text-sm font-black uppercase tracking-[0.3em] text-gray-500">Chưa có giao dịch P2P</p>
                 </div>
               )}
             </>
