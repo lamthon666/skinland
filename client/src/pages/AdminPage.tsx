@@ -202,6 +202,7 @@ export default function AdminPage() {
   const handleCreateCode = (e: React.FormEvent) => {
     e.preventDefault();
     if (Number(newValue) <= 0) return toast.error("Amount must be > 0");
+    if (parseInt(newMaxUses) <= 0) return toast.error("Max uses must be > 0");
     fetch(`${API_BASE}/api/admin/giftcodes`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
       body: JSON.stringify({ code: newCode, value: parseFloat(newValue), maxUses: parseInt(newMaxUses) || 1 })
@@ -686,7 +687,7 @@ export default function AdminPage() {
                   <div className="w-32">
                     <label className="text-[10px] font-black text-gray-500 uppercase mb-2 block tracking-widest">Lượt dùng tối đa</label>
                     <input 
-                      required type="number" step="1" 
+                      required type="number" step="1" min="1"
                       value={newMaxUses} 
                       onChange={e => setNewMaxUses(e.target.value)} 
                       placeholder="1" 
