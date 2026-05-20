@@ -1,10 +1,11 @@
 // src/App.tsx
-import  { useEffect, useState } from 'react';
+import  { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import toast from 'react-hot-toast';
 import { io } from 'socket.io-client';
-import { API_BASE, SOCKET_URL } from './config/api';
+import { SOCKET_URL } from './config/api';
+import { useApp } from './context/AppContext.tsx';
 
 import HistoryPage from './pages/HistoryPage';
 import Navbar from './components/Navbar';
@@ -20,20 +21,7 @@ import ProfilePage from './pages/ProfilePage';
 const socket = io(SOCKET_URL, { withCredentials: true });
 
 function App() {
-  // Biến lưu thông tin user để Socket biết ai đang trực tuyến
-  const [user, setUser] = useState<any>(null);
-
-  // 1. Kiểm tra xem ai đang đăng nhập khi vừa mở Web
-  useEffect(() => {
-    fetch(`${API_BASE}/auth/user`, { credentials: 'include' })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setUser(data.user);
-        }
-      })
-      .catch(err => console.log("Lỗi lấy thông tin user:", err));
-  }, []);
+  const { user, fetchUser } = useApp();
 
   // 2. Kích hoạt Lưới hứng thông báo (Socket)
   useEffect(() => {
@@ -63,7 +51,7 @@ function App() {
     
     // Tự động load lại balance khi backend yêu cầu
     const forceBalanceUpdate = () => {
-        window.dispatchEvent(new Event('balance-updated'));
+        fetchUser();
     };
     socket.on('force_balance_update', forceBalanceUpdate);
 
@@ -85,6 +73,7 @@ function App() {
       socket.off('new_deposit_request');
       socket.off('new_kyc_request');
       socket.off('new_bot_trade_request');
+      socket.off('force_balance_update', forceBalanceUpdate);
     };
   }, [user]);
 

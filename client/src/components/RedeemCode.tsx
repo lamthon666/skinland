@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Gift, ArrowRight, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from '../config/api';
+import { useApp } from '../context/AppContext';
 
 interface Props {
   isOpen: boolean;
@@ -12,6 +13,7 @@ interface Props {
 const RedeemCode: React.FC<Props> = ({ isOpen, onClose }) => {
   const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { fetchUser } = useApp();
 
   if (!isOpen) return null; 
   const handleRedeem = async (e: React.FormEvent) => {
@@ -34,7 +36,7 @@ const RedeemCode: React.FC<Props> = ({ isOpen, onClose }) => {
       if (data.success) {
         toast.success(data.message, { id: toastId });
         setCode('');
-        window.dispatchEvent(new Event('balance-updated')); 
+        fetchUser(); // Cập nhật lại thông tin user ngay lập tức
         onClose(); 
       } else {
         toast.error(data.message, { id: toastId });

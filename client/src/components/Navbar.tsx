@@ -1,76 +1,37 @@
 import { API_BASE } from '../config/api';
 // src/components/Navbar.tsx
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Gift, Plus, X, Trash2, ChevronRight, LogOut, History, Backpack, Banknote, User } from 'lucide-react';
 import RedeemCode from './RedeemCode';
 import DepositModal from './DepositModal'; 
 import WithdrawModal from './WithdrawModal';
 import NotificationBell from './NotificationBell';
+import { useApp } from '../context/AppContext';
 
 const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [cartItems, setCartItems] = useState<any[]>([]);
-  const [cartTotal, setCartTotal] = useState(0);
-
-  // === STATE ĐĂNG NHẬP & POPUP ===
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isRedeemOpen, setIsRedeemOpen] = useState(false); 
   const [isDepositOpen, setIsDepositOpen] = useState(false);
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
-  const [user, setUser] = useState<any>(null);
 
-  const loadCartData = () => {
-    try {
-      const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-      setCartItems(cart);
-      const total = cart.reduce((sum: number, item: any) => sum + item.price, 0);
-      setCartTotal(total);
-    } catch (e) {
-      setCartItems([]);
-      setCartTotal(0);
-    }
-  };
-
-  const fetchUser = () => {
-    fetch(`${API_BASE}/auth/user?t=${Date.now()}`, { credentials: 'include' })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setIsLoggedIn(true);
-          setUser(data.user);
-        } else {
-          setIsLoggedIn(false);
-          setUser(null);
-        }
-      })
-      .catch(() => console.log("Chưa đăng nhập"));
-  };
-
-  useEffect(() => {
-    loadCartData();
-    window.addEventListener('cart-updated', loadCartData);
-
-    fetchUser();
-    
-    // Lắng nghe sự kiện nạp tiền/nhập code/rút tiền thành công
-    window.addEventListener('balance-updated', fetchUser);
-
-    return () => {
-      window.removeEventListener('cart-updated', loadCartData);
-      window.removeEventListener('balance-updated', fetchUser);
-    };
-  }, []);
+  const {
+    user,
+    setUser,
+    isLoggedIn,
+    cartItems,
+    cartTotal,
+    removeFromCart,
+    clearCart,
+    logout
+  } = useApp();
 
   const handleRemove = (cartId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    const updated = cartItems.filter(i => i.cartId !== cartId);
-    localStorage.setItem('cart', JSON.stringify(updated));
-    setCartItems(updated);
-    window.dispatchEvent(new Event('cart-updated'));
+    removeFromCart(cartId);
   };
 
   const handleLogin = () => {
@@ -78,7 +39,7 @@ const Navbar: React.FC = () => {
   };
 
   const handleLogout = () => {
-    window.location.href = `${API_BASE}/auth/logout`;
+    logout();
   };
 
   return (
@@ -139,8 +100,8 @@ const Navbar: React.FC = () => {
               <div className="flex items-center justify-between p-7 border-b border-white/10 bg-[#23174d]">
                 <h3 className="text-3xl font-[900] text-white uppercase tracking-tighter">Giỏ hàng của bạn</h3>
                 <div className="flex items-center gap-6">
-                   <button onClick={() => { localStorage.removeItem('cart'); window.dispatchEvent(new Event('cart-updated')); }} className="text-[11px] text-purple-300 hover:text-white uppercase font-black tracking-[0.2em] transition">Xóa tất cả</button>
-                   <button onClick={() => setIsCartOpen(false)} className="text-gray-400 hover:text-white transition-colors"><X size={24} strokeWidth={3}/></button>
+                  <button onClick={() => clearCart()} className="text-[11px] text-purple-300 hover:text-white uppercase font-black tracking-[0.2em] transition">Xóa tất cả</button>
+                  <button onClick={() => setIsCartOpen(false)} className="text-gray-400 hover:text-white transition-colors"><X size={24} strokeWidth={3}/></button>
                 </div>
               </div>
               
@@ -189,7 +150,7 @@ const Navbar: React.FC = () => {
             <div className="flex items-center gap-4">
               
               {/* === [MỚI] COMPONENT CHUÔNG THÔNG BÁO === */}
-              <NotificationBell userId={user.id} />
+              <NotificationBell userId={user?.id} />
 
               {/* BALANCE BOX -> MỞ DEPOSIT MODAL */}
               <div 

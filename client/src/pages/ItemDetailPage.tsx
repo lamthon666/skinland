@@ -4,14 +4,16 @@ import React, { useState, useEffect } from 'react';
 
 import { useParams, useNavigate } from 'react-router-dom';
 import { ShoppingCart, ArrowLeft, Crosshair, Lock, Unlock, MousePointer2} from 'lucide-react';
-import toast from 'react-hot-toast';
 import FloatBar from '../components/FloatBar';
+import { useApp } from '../context/AppContext';
 
 const ItemDetailPage: React.FC = () => {
   // Lấy ID súng và Độ mòn (Wear) từ URL
   const { id, wear } = useParams<{ id: string, wear: string }>();
   const navigate = useNavigate();
   
+  const { addToCart } = useApp();
+
   const [skinInfo, setSkinInfo] = useState<any>(null);
   const [offers, setOffers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,39 +44,7 @@ const ItemDetailPage: React.FC = () => {
 
   // Hàm Add to Cart: ĐÃ FIX LỖI CHỐNG TRÙNG LẶP
   const handleAddToCart = (selectedOffer: any) => {
-    const currentCart = JSON.parse(localStorage.getItem('cart') || '[]');
-    
-    // KIỂM TRA TRÙNG LẶP DỰA TRÊN ID CỦA OFFER
-    const isAlreadyInCart = currentCart.some((item: any) => item.id === selectedOffer.id);
-
-    if (isAlreadyInCart) {
-      toast.error(`Bạn đã thêm món đồ này vào giỏ rồi!`, {
-        style: { background: '#1a1235', color: '#ff4444', border: '1px solid rgba(255,68,68,0.5)' }
-      });
-      return false; // Trả về false để báo hiệu là không thêm được
-    }
-    
-    // Gói dữ liệu để cho vào giỏ hàng
-    const cartItem = { 
-      id: selectedOffer.id, // Dùng ID của Offer để lúc mua biết xóa dòng nào
-      skinId: skinInfo.id,
-      name: skinInfo.name,
-      // Nếu là đồ tĩnh không có wear_tier thì lấy loại vũ khí (vd: Container, Agent)
-      wearTier: selectedOffer.wear_tier || skinInfo.weapon_type || 'Standard',
-      price: parseFloat(selectedOffer.price),
-      imageUrl: skinInfo.image_url,
-      float: selectedOffer.float_value, // Có thể là null
-      cartId: Date.now().toString() // ID ngẫu nhiên cho giỏ hàng
-    };
-    
-    localStorage.setItem('cart', JSON.stringify([...currentCart, cartItem]));
-    window.dispatchEvent(new Event('cart-updated')); // Báo Navbar nhảy số
-    
-    toast.success(`Đã thêm ${skinInfo.name} vào giỏ!`, {
-      style: { background: '#1a1235', color: '#fff', border: '1px solid rgba(0,229,255,0.2)' }
-    });
-    
-    return true; // Trả về true nếu thêm thành công
+    return addToCart(selectedOffer, skinInfo);
   };
 
   // Hàm Buy Now: Xử lý logic mua ngay lập tức

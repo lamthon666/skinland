@@ -4,10 +4,12 @@ import React, { useState, useEffect } from 'react';
 
 import { User, Shield, CheckCircle2, Clock, HelpCircle, LogOut, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useApp } from '../context/AppContext';
 
 const ProfilePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'profile' | 'security'>('profile');
-  const [user, setUser] = useState<any>(null);
+  
+  const { user, fetchUser } = useApp();
   
   // State quản lý Input
   const [tradeUrl, setTradeUrl] = useState('');
@@ -15,18 +17,13 @@ const ProfilePage: React.FC = () => {
   const [otp, setOtp] = useState('');
   const [isWaitingOtp, setIsWaitingOtp] = useState(false);
 
-  // Lấy thông tin user hiện tại & nạp dữ liệu cũ vào form
+  // Nạp dữ liệu cũ vào form khi user thay đổi
   useEffect(() => {
-    fetch(`${API_BASE}/auth/user`, { credentials: 'include' })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setUser(data.user);
-          if (data.user.trade_url) setTradeUrl(data.user.trade_url);
-          if (data.user.email) setEmail(data.user.email);
-        }
-      });
-  }, []);
+    if (user) {
+      if (user.trade_url) setTradeUrl(user.trade_url);
+      if (user.email) setEmail(user.email);
+    }
+  }, [user]);
 
   // 1. LƯU TRADE URL
   const handleSaveTradeUrl = async () => {
@@ -39,6 +36,7 @@ const ProfilePage: React.FC = () => {
     const data = await res.json();
     if (data.success) {
       toast.success(data.message, { style: { background: '#1a1235', color: '#2eec71', border: '1px solid rgba(46, 236, 113, 0.2)' } });
+      fetchUser(); // Cập nhật lại thông tin user toàn cục
     } else {
       toast.error(data.message, { style: { background: '#1a1235', color: '#ef4444' } });
     }
@@ -71,7 +69,7 @@ const ProfilePage: React.FC = () => {
     if (data.success) {
       toast.success(data.message);
       setIsWaitingOtp(false);
-      setTimeout(() => window.location.reload(), 1000); 
+      fetchUser(); // Cập nhật lại thông tin user toàn cục
     } else {
       toast.error(data.message);
     }
@@ -219,16 +217,16 @@ const ProfilePage: React.FC = () => {
                     <span title="Xác minh danh tính"><HelpCircle size={14} className="text-gray-500 cursor-pointer hover:text-gray-300 mt-3" /></span>
                   </div>
                   
-                  {/* Status Indicator */}
-                  {user?.kyc_status === 'verified' && <div className="flex items-center gap-1.5 text-[#2ecc71] font-bold text-xs uppercase tracking-widest"><CheckCircle2 size={16} /> Đã duyệt</div>}
-                  {user?.kyc_status === 'pending' && <div className="flex items-center gap-1.5 text-yellow-500 font-bold text-xs uppercase tracking-widest"><Clock size={16} /> Đang chờ duyệt</div>}
-                  {(user?.kyc_status === 'unverified' || user?.kyc_status === 'rejected' || !user?.kyc_status) && <div className="flex items-center gap-1.5 text-red-500 font-bold text-xs uppercase tracking-widest"><AlertTriangle size={16} /> Cần hành động</div>}
-                </div>
-
-                {/* Form Upload KYC (Mặt trước + Mặt sau) */}
-                {(!user?.kyc_status || user?.kyc_status === 'unverified' || user?.kyc_status === 'rejected') && (
-                  <div className="mt-2 pt-4 border-t border-white/5 animate-in fade-in">
-                    <p className="text-[11px] text-gray-400 mb-4">Vui lòng tải lên ảnh chụp rõ nét mặt trước và mặt sau của CMND/CCCD hoặc Hộ chiếu để mở khóa tính năng rút tiền.</p>
+                   {/* Status Indicator */}
+                   {user?.kyc_status === 'verified' && <div className="flex items-center gap-1.5 text-[#2ecc71] font-bold text-xs uppercase tracking-widest"><CheckCircle2 size={16} /> Đã duyệt</div>}
+                   {user?.kyc_status === 'pending' && <div className="flex items-center gap-1.5 text-yellow-500 font-bold text-xs uppercase tracking-widest"><Clock size={16} /> Đang chờ duyệt</div>}
+                   {(user?.kyc_status === 'none' || user?.kyc_status === 'rejected' || !user?.kyc_status) && <div className="flex items-center gap-1.5 text-red-500 font-bold text-xs uppercase tracking-widest"><AlertTriangle size={16} /> Cần hành động</div>}
+                 </div>
+ 
+                 {/* Form Upload KYC (Mặt trước + Mặt sau) */}
+                 {(!user?.kyc_status || user?.kyc_status === 'none' || user?.kyc_status === 'rejected') && (
+                   <div className="mt-2 pt-4 border-t border-white/5 animate-in fade-in">
+                     <p className="text-[11px] text-gray-400 mb-4">Vui lòng tải lên ảnh chụp rõ nét mặt trước và mặt sau của CMND/CCCD hoặc Hộ chiếu để mở khóa tính năng rút tiền.</p>
                     
                     <div className="flex flex-col sm:flex-row gap-4 mb-4">
                       <div className="flex-1">
@@ -267,7 +265,7 @@ const ProfilePage: React.FC = () => {
                         const data = await res.json();
                         if (data.success) {
                           toast.success(data.message, { id: 'kyc' });
-                          setTimeout(() => window.location.reload(), 1500);
+                          fetchUser(); // Cập nhật lại thông tin user toàn cục
                         } else {
                           toast.error(data.message, { id: 'kyc' });
                         }

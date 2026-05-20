@@ -5,43 +5,29 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, Trash2, ArrowRight, ShieldCheck, Wallet } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useApp } from '../context/AppContext';
 
 const CartPage: React.FC = () => {
   const navigate = useNavigate();
-  const [cartItems, setCartItems] = useState<any[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // 1. Lấy dữ liệu giỏ hàng và LỌC TRÙNG LẶP
+  const {
+    cartItems,
+    removeFromCart,
+    clearCart,
+    cartTotal,
+    fetchUser
+  } = useApp();
+
+  const totalAmount = cartTotal;
+
   useEffect(() => {
-    const savedCart = JSON.parse(localStorage.getItem('cart') || '[]');
-    
-    // FIX LỖI: Dùng Map để lọc bỏ các món đồ bị add trùng ID (do bấm cả Add và Buy Now)
-    const uniqueCart = Array.from(
-      new Map(savedCart.map((item: any) => [item.id, item])).values()
-    );
-
-    // Nếu phát hiện có đồ trùng bị loại bỏ, lưu lại giỏ hàng cho sạch sẽ
-    if (uniqueCart.length !== savedCart.length) {
-      localStorage.setItem('cart', JSON.stringify(uniqueCart));
-    }
-
-    setCartItems(uniqueCart);
     window.scrollTo(0, 0);
   }, []);
 
-  // 2. Hàm xóa 1 món đồ khỏi giỏ
   const handleRemoveItem = (cartIdToRemove: string) => {
-    const updatedCart = cartItems.filter(item => item.cartId !== cartIdToRemove);
-    setCartItems(updatedCart);
-    localStorage.setItem('cart', JSON.stringify(updatedCart));
-    window.dispatchEvent(new Event('cart-updated')); // Báo cho Navbar cập nhật số lượng
-    toast.success("Đã xóa khỏi giỏ hàng", {
-      style: { background: '#1a1235', color: '#fff', border: '1px solid rgba(255,255,255,0.1)' }
-    });
+    removeFromCart(cartIdToRemove);
   };
-
-  // Tính tổng tiền chỉ để HIỂN THỊ (không gửi lên Backend nữa)
-  const totalAmount = cartItems.reduce((sum, item) => sum + (item.price || 0), 0);
 
   // 3. Hàm xử lý Thanh toán (Gọi API)
   const handleCheckout = async () => {
@@ -56,19 +42,17 @@ const CartPage: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include', 
-        body: JSON.stringify({ itemIds }) // Đã gỡ bỏ totalAmount
+        body: JSON.stringify({ itemIds })
       });
 
       const data = await res.json();
 
       if (data.success) {
         // Thanh toán thành công -> Xóa sạch giỏ hàng
-        setCartItems([]);
-        localStorage.removeItem('cart');
+        clearCart();
         
-        // Cập nhật lại Navbar (Giỏ hàng về 0, Tiền bị trừ đi)
-        window.dispatchEvent(new Event('cart-updated'));
-        window.dispatchEvent(new Event('balance-updated'));
+        // Cập nhật lại thông tin user (balance)
+        fetchUser();
 
         toast.success(`🎉 ${data.message}`, {
           duration: 4000,
