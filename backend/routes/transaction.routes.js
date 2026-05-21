@@ -218,8 +218,10 @@ router.post('/withdraw', strictLimiter, validate(withdrawSchema), async (req, re
 router.post('/deposit', strictLimiter, upload.single('proof'), handleUploadError, async (req, res) => {
     if (!req.isAuthenticated() || !req.user) return res.status(401).json({ success: false });
     if (!req.body.amount || !req.file) return res.status(400).json({ success: false, message: "Missing info or invalid image!" });
+    const amount = parseFloat(req.body.amount);
+    if (isNaN(amount) || amount <= 0) return res.status(400).json({ success: false, message: "Invalid amount!" });
     try {
-        await pool.query(`INSERT INTO deposits (user_id, amount, method, memo, proof_url, status) VALUES (?, ?, ?, ?, ?, 'pending')`, [req.user.id, req.body.amount, req.body.method, req.body.memoCode || 'NO_MEMO', `/uploads/${req.file.filename}`]);
+        await pool.query(`INSERT INTO deposits (user_id, amount, method, memo, proof_url, status) VALUES (?, ?, ?, ?, ?, 'pending')`, [req.user.id, amount, req.body.method, req.body.memoCode || 'NO_MEMO', `/uploads/${req.file.filename}`]);
         req.io.emit('new_deposit_request');
         res.json({ success: true, message: "Deposit submitted!" });
     } catch (error) { res.status(500).json({ success: false }); }
