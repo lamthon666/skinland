@@ -237,7 +237,7 @@ router.post('/user/email/send-code', strictLimiter, async (req, res) => {
         try {
             await transporter.sendMail({ from: process.env.EMAIL_USER, to: req.body.email, subject: 'Skin.Land OTP', html: `<h2>${otp}</h2>` });
         } catch (mailError) {
-            console.log("Lưu ý: Không gửi được email thật. Vui lòng lấy mã OTP ở log trên để test.");
+            console.log("Lưu ý: Không gửi được email thật. Lỗi:", mailError.message);
         }
         
         res.json({ success: true, message: "Đã gửi mã xác nhận! (Kiểm tra console nếu không nhận được email)" });
