@@ -234,10 +234,12 @@ router.post('/user/email/send-code', strictLimiter, async (req, res) => {
         
         console.log(`[TEST OTP] MÃ OTP CỦA USER ${req.user.id} LÀ: ${otp}`);
         
-        try {
-            await transporter.sendMail({ from: process.env.EMAIL_USER, to: req.body.email, subject: 'Skin.Land OTP', html: `<h2>${otp}</h2>` });
-        } catch (mailError) {
-            console.log("Lưu ý: Không gửi được email thật. Lỗi:", mailError.message);
+        if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+            // Chạy ngầm (không await) để tránh bị treo request nếu server (Railway) chặn port SMTP
+            transporter.sendMail({ from: process.env.EMAIL_USER, to: req.body.email, subject: 'Skin.Land OTP', html: `<h2>${otp}</h2>` })
+                .catch(mailError => console.log("Lưu ý: Không gửi được email thật. Lỗi:", mailError.message));
+        } else {
+            console.log("Server chưa cấu hình EMAIL_USER. Bỏ qua bước gửi mail thật.");
         }
         
         res.json({ success: true, message: "Đã gửi mã xác nhận! (Kiểm tra console nếu không nhận được email)" });
