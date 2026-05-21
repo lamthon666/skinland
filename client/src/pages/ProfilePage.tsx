@@ -220,11 +220,11 @@ const ProfilePage: React.FC = () => {
                    {/* Status Indicator */}
                    {user?.kyc_status === 'verified' && <div className="flex items-center gap-1.5 text-[#2ecc71] font-bold text-xs uppercase tracking-widest"><CheckCircle2 size={16} /> Đã duyệt</div>}
                    {user?.kyc_status === 'pending' && <div className="flex items-center gap-1.5 text-yellow-500 font-bold text-xs uppercase tracking-widest"><Clock size={16} /> Đang chờ duyệt</div>}
-                   {(user?.kyc_status === 'none' || user?.kyc_status === 'rejected' || !user?.kyc_status) && <div className="flex items-center gap-1.5 text-red-500 font-bold text-xs uppercase tracking-widest"><AlertTriangle size={16} /> Cần hành động</div>}
+                   {(user?.kyc_status === 'unverified' || user?.kyc_status === 'rejected' || !user?.kyc_status) && <div className="flex items-center gap-1.5 text-red-500 font-bold text-xs uppercase tracking-widest"><AlertTriangle size={16} /> Cần hành động</div>}
                  </div>
  
                  {/* Form Upload KYC (Mặt trước + Mặt sau) */}
-                 {(!user?.kyc_status || user?.kyc_status === 'none' || user?.kyc_status === 'rejected') && (
+                 {(!user?.kyc_status || user?.kyc_status === 'unverified' || user?.kyc_status === 'rejected') && (
                    <div className="mt-2 pt-4 border-t border-white/5 animate-in fade-in">
                      <p className="text-[11px] text-gray-400 mb-4">Vui lòng tải lên ảnh chụp rõ nét mặt trước và mặt sau của CMND/CCCD hoặc Hộ chiếu để mở khóa tính năng rút tiền.</p>
                     

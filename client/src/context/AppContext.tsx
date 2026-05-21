@@ -12,7 +12,7 @@ export interface User {
   balance: number;
   withdrawable_balance: number;
   role: 'user' | 'admin';
-  kyc_status: 'none' | 'pending' | 'verified' | 'rejected';
+  kyc_status: 'unverified' | 'pending' | 'verified' | 'rejected';
   trade_url?: string;
   email?: string;
   is_email_verified?: boolean;

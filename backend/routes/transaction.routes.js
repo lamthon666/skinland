@@ -231,9 +231,17 @@ router.post('/user/email/send-code', strictLimiter, async (req, res) => {
     try {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         otpCache.set(req.user.id, { email: req.body.email, otp, expires: Date.now() + 300000 }); 
-        await transporter.sendMail({ from: process.env.EMAIL_USER, to: req.body.email, subject: 'Skin.Land OTP', html: `<h2>${otp}</h2>` });
-        res.json({ success: true, message: "Sent!" });
-    } catch (error) { res.status(500).json({ success: false }); }
+        
+        console.log(`[TEST OTP] MÃ OTP CỦA USER ${req.user.id} LÀ: ${otp}`);
+        
+        try {
+            await transporter.sendMail({ from: process.env.EMAIL_USER, to: req.body.email, subject: 'Skin.Land OTP', html: `<h2>${otp}</h2>` });
+        } catch (mailError) {
+            console.log("Lưu ý: Không gửi được email thật. Vui lòng lấy mã OTP ở log trên để test.");
+        }
+        
+        res.json({ success: true, message: "Đã gửi mã xác nhận! (Kiểm tra console nếu không nhận được email)" });
+    } catch (error) { res.status(500).json({ success: false, message: "Lỗi hệ thống" }); }
 });
 
 router.post('/user/email/verify', async (req, res) => {
