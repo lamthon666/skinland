@@ -242,7 +242,7 @@ router.post('/user/email/send-code', strictLimiter, async (req, res) => {
             console.log("Server chưa cấu hình EMAIL_USER. Bỏ qua bước gửi mail thật.");
         }
         
-        res.json({ success: true, message: "Đã gửi mã xác nhận! (Kiểm tra console nếu không nhận được email)" });
+        res.json({ success: true, message: `Đã mô phỏng gửi mã OTP! Mã thử nghiệm của bạn là: ${otp}` });
     } catch (error) { res.status(500).json({ success: false, message: "Lỗi hệ thống" }); }
 });
 
