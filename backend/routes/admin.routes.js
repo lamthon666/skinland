@@ -159,8 +159,34 @@ router.get('/market-items', requireAdmin, async (req, res) => {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 20; 
         const offset = (page - 1) * limit;
-        const [totalRows] = await pool.query('SELECT COUNT(*) as total FROM skin_offers');
-        const [items] = await pool.query(`SELECT o.id, s.name, s.image_url, o.price, u.username as seller_name, o.asset_id FROM skin_offers o JOIN skins s ON o.skin_id = s.id JOIN users u ON o.seller_id = u.id ORDER BY o.id DESC LIMIT ? OFFSET ?`, [limit, offset]);
+        const minPrice = parseFloat(req.query.minPrice);
+        const maxPrice = parseFloat(req.query.maxPrice);
+        
+        let whereClause = '';
+        const params = [];
+        const countParams = [];
+
+        if (!isNaN(minPrice) && !isNaN(maxPrice)) {
+            whereClause = 'WHERE o.price >= ? AND o.price <= ?';
+            params.push(minPrice, maxPrice);
+            countParams.push(minPrice, maxPrice);
+        } else if (!isNaN(minPrice)) {
+            whereClause = 'WHERE o.price >= ?';
+            params.push(minPrice);
+            countParams.push(minPrice);
+        } else if (!isNaN(maxPrice)) {
+            whereClause = 'WHERE o.price <= ?';
+            params.push(maxPrice);
+            countParams.push(maxPrice);
+        }
+
+        const countQuery = `SELECT COUNT(*) as total FROM skin_offers o ${whereClause}`;
+        const [totalRows] = await pool.query(countQuery, countParams);
+        
+        const dataQuery = `SELECT o.id, s.name, s.image_url, o.price, u.username as seller_name, o.asset_id FROM skin_offers o JOIN skins s ON o.skin_id = s.id JOIN users u ON o.seller_id = u.id ${whereClause} ORDER BY o.id DESC LIMIT ? OFFSET ?`;
+        params.push(limit, offset);
+        
+        const [items] = await pool.query(dataQuery, params);
         res.json({ success: true, items, pagination: { total: totalRows[0].total, page, totalPages: Math.ceil(totalRows[0].total / limit) } });
     } catch (error) { res.status(500).json({ success: false }); }
 });

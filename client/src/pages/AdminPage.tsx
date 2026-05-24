@@ -77,7 +77,10 @@ export default function AdminPage() {
             });
     }
     if (activeTab === 'market') {
-        fetch(`${apiBase}/market-items?page=${marketPage}&limit=20`, { credentials: 'include' })
+        let url = `${apiBase}/market-items?page=${marketPage}&limit=20`;
+        if (marketMin) url += `&minPrice=${marketMin}`;
+        if (marketMax) url += `&maxPrice=${marketMax}`;
+        fetch(url, { credentials: 'include' })
             .then(r => r.json())
             .then(d => {
                 if(d.success) {
@@ -112,7 +115,7 @@ export default function AdminPage() {
       fetchAllData();
       fetchExchangeRate();
     }
-  }, [isAdmin, activeTab, userPage, marketPage]);
+  }, [isAdmin, activeTab, userPage, marketPage, marketMin, marketMax]);
 
   // Real-time sockets
   useEffect(() => {
@@ -258,12 +261,7 @@ export default function AdminPage() {
       .then(data => { if (data.success) { setSelectedUserHistory(data.history); setIsHistoryModalOpen(true); } });
   };
 
-  const filteredMarketItems = marketItems.filter(item => {
-    const price = parseFloat(item.price);
-    const min = marketMin === '' ? 0 : parseFloat(marketMin);
-    const max = marketMax === '' ? Infinity : parseFloat(marketMax);
-    return price >= min && price <= max;
-  });
+  const filteredMarketItems = marketItems;
 
   if (loading) return <div className="min-h-screen bg-[#130d26] text-white flex items-center justify-center font-black animate-pulse uppercase tracking-[0.2em]">Đang xác thực...</div>;
 
@@ -326,9 +324,9 @@ export default function AdminPage() {
           {activeTab === 'market' && (
             <div className="flex gap-4 items-center bg-[#1a1235] p-2 rounded-xl border border-white/5 shadow-xl">
               <Filter size={14} className="text-gray-500 ml-2" />
-              <input type="number" onKeyDown={blockBadKeys} placeholder="Giá tối thiểu" value={marketMin} onChange={e => validatePositive(e.target.value, setMarketMin)} className="w-24 bg-[#0d091d] border border-white/5 rounded-lg px-3 py-2 text-xs font-bold outline-none" />
-              <input type="number" onKeyDown={blockBadKeys} placeholder="Giá tối đa" value={marketMax} onChange={e => validatePositive(e.target.value, setMarketMax)} className="w-24 bg-[#0d091d] border border-white/5 rounded-lg px-3 py-2 text-xs font-bold outline-none" />
-              <button onClick={() => {setMarketMin(''); setMarketMax('');}} className="p-2 text-gray-500 hover:text-white"><X size={16}/></button>
+              <input type="number" onKeyDown={blockBadKeys} placeholder="Giá tối thiểu" value={marketMin} onChange={e => { validatePositive(e.target.value, setMarketMin); setMarketPage(1); }} className="w-24 bg-[#0d091d] border border-white/5 rounded-lg px-3 py-2 text-xs font-bold outline-none" />
+              <input type="number" onKeyDown={blockBadKeys} placeholder="Giá tối đa" value={marketMax} onChange={e => { validatePositive(e.target.value, setMarketMax); setMarketPage(1); }} className="w-24 bg-[#0d091d] border border-white/5 rounded-lg px-3 py-2 text-xs font-bold outline-none" />
+              <button onClick={() => {setMarketMin(''); setMarketMax(''); setMarketPage(1);}} className="p-2 text-gray-500 hover:text-white"><X size={16}/></button>
             </div>
           )}
         </header>
@@ -656,7 +654,25 @@ export default function AdminPage() {
                     <p className="text-[10px] text-gray-400 font-black uppercase tracking-[0.2em] mb-1">Navigation Console</p>
                     <p className="text-[#00e5ff] text-xs font-black uppercase tracking-widest">Page {marketPage} of {marketTotalPages}</p>
                   </div>
-                  <div className="flex gap-4">
+                  <div className="flex gap-4 items-center">
+                    <div className="flex items-center gap-2 bg-[#0d091d] border border-white/5 rounded-xl px-2 py-1 h-[42px]">
+                       <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest pl-2">Go to:</span>
+                       <input 
+                          type="number" 
+                          min="1" 
+                          max={marketTotalPages || 1}
+                          value={marketPage}
+                          onChange={(e) => {
+                             let p = parseInt(e.target.value);
+                             if (!isNaN(p)) setMarketPage(p);
+                          }}
+                          onBlur={() => {
+                             if (marketPage < 1) setMarketPage(1);
+                             if (marketPage > marketTotalPages) setMarketPage(marketTotalPages);
+                          }}
+                          className="w-12 bg-transparent text-white text-xs font-black outline-none text-center"
+                       />
+                    </div>
                     <button 
                       disabled={marketPage === 1}
                       onClick={() => setMarketPage(prev => prev - 1)}
