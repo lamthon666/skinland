@@ -14,7 +14,7 @@ const ReviewsPage: React.FC = () => {
     { label: 'Rút Tiền Nhanh', value: '< 2 phút', icon: <ThumbsUp size={24} className="text-green-500" /> },
   ];
 
-  const mockReviews = [
+  const initialReviews = [
     { id: 1, name: 'Dương Quá', avatar: 'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg', text: 'Rút tiền siêu nhanh, vừa ấn rút 1 phút sau tiền tinh tinh về Vietcombank luôn!', rating: 5, time: '2 giờ trước', item: 'AK-47 | Redline' },
     { id: 2, name: 'Hacker Mũ Trắng', avatar: 'https://avatars.steamstatic.com/6b4e94f8a3794b1559828e833f4a34bbaee24fde_full.jpg', text: 'Skin giá rẻ hơn market nhiều, mua xong trade về kho ngay lập tức. Đáng tin cậy 100%.', rating: 5, time: '5 giờ trước', item: 'AWP | Asiimov' },
     { id: 3, name: 'Gà Con CSGO', avatar: 'https://avatars.steamstatic.com/95b28d011ce0c9b0e27160350d0322d7301c2262_full.jpg', text: 'Lúc đầu hơi sợ scam nhưng thấy group nhiều người review nên thử nạp $10. Quá tuyệt vời, support nhiệt tình.', rating: 4, time: '1 ngày trước', item: 'M4A1-S | Printstream' },
@@ -22,6 +22,8 @@ const ReviewsPage: React.FC = () => {
     { id: 5, name: 'Nghiện Skin', avatar: 'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg', text: 'Web dark theme đẹp, thao tác mượt, tính phí rút hơi chát xíu nhưng ok, chấp nhận được.', rating: 4, time: '3 ngày trước', item: 'Desert Eagle | Blaze' },
     { id: 6, name: 'Pro Player', avatar: 'https://avatars.steamstatic.com/6b4e94f8a3794b1559828e833f4a34bbaee24fde_full.jpg', text: 'Quá đỉnh, không có gì để chê!', rating: 5, time: '1 tuần trước', item: 'Butterfly Knife | Fade' },
   ];
+
+  const [reviewsList, setReviewsList] = useState(initialReviews);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -37,6 +39,18 @@ const ReviewsPage: React.FC = () => {
       toast.error('Đánh giá quá ngắn! Cần ít nhất 10 ký tự.');
       return;
     }
+    const newReview = {
+      id: Date.now(),
+      name: user.username || 'Người dùng ẩn danh',
+      avatar: user.avatar_url || 'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg',
+      text: reviewText,
+      rating: rating,
+      time: 'Vừa xong',
+      item: 'Tài khoản Đã xác thực'
+    };
+    
+    setReviewsList([newReview, ...reviewsList]);
+
     toast.success('Đánh giá của bạn đã được ghi nhận! Cảm ơn bạn đã tin tưởng.');
     setReviewText('');
     setRating(5);
@@ -117,7 +131,7 @@ const ReviewsPage: React.FC = () => {
         {/* REVIEWS GRID */}
         <div className="lg:col-span-2">
           <div className="columns-1 md:columns-2 gap-6 space-y-6">
-            {mockReviews.map(r => (
+            {reviewsList.map(r => (
               <div key={r.id} className="bg-[#150d26] border border-white/5 p-6 rounded-3xl break-inside-avoid hover:border-purple-500/30 transition-all">
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex gap-4 items-center">
