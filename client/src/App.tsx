@@ -16,6 +16,7 @@ import SellPage from './pages/SellPage';
 import CartPage from './pages/CartPage';
 import AdminPage from './pages/AdminPage';
 import ProfilePage from './pages/ProfilePage';
+import ReviewsPage from './pages/ReviewsPage';
 
 // Khởi tạo kết nối Socket.IO tới Backend
 const socket = io(SOCKET_URL, { withCredentials: true });
@@ -112,6 +113,7 @@ function App() {
         <Route path="/sell" element={<SellPage />} />
         <Route path="/cart" element={<CartPage />} /> 
         <Route path="/history" element={<HistoryPage />} />
+        <Route path="/reviews" element={<ReviewsPage />} />
       </Routes>
     </BrowserRouter>
   );
