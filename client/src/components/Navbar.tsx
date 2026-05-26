@@ -3,7 +3,7 @@ import { API_BASE } from '../config/api';
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Gift, Plus, X, Trash2, ChevronRight, LogOut, History, Backpack, Banknote, User } from 'lucide-react';
+import { ShoppingCart, Gift, Plus, X, Trash2, ChevronRight, LogOut, History, Backpack, Banknote, User, Shield } from 'lucide-react';
 import RedeemCode from './RedeemCode';
 import DepositModal from './DepositModal'; 
 import WithdrawModal from './WithdrawModal';
@@ -182,17 +182,25 @@ const Navbar: React.FC = () => {
                     <img src={user?.avatar_url} alt="Avatar" className="w-10 h-10 rounded-lg" />
                     <div className="overflow-hidden">
                       <p className="text-white font-[800] text-[15px] truncate">{user?.username}</p>
-                      <p className="text-[#00e5ff] font-bold text-[11px] uppercase">Steam User</p>
+                      <p className="text-[#00e5ff] font-bold text-[11px] uppercase">
+                        {user?.role === 'admin' ? 'Admin' : 'Steam User'}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="p-2 flex flex-col">
+                  <div className="p-2 flex flex-col gap-1">
                     {/* === [MỚI] NÚT PROFILE === */}
                     <Link to="/profile" onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase">
                       <User size={18} className="text-purple-400" /> Hồ sơ
                     </Link>
+
+                    {user?.role === 'admin' && (
+                      <Link to="/admin" onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-3 p-3 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 rounded-xl transition-colors text-purple-300 hover:text-white font-[800] text-sm uppercase shadow-sm">
+                        <Shield size={18} className="text-purple-400" /> Chế độ Admin
+                      </Link>
+                    )}
                     
-                    <Link to="/sell" className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase">
+                    <Link to="/sell" onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase">
                       <Backpack size={18} /> Kho đồ
                     </Link>
                     
@@ -203,7 +211,7 @@ const Navbar: React.FC = () => {
                       <Banknote size={18} /> Rút tiền
                     </button>
                     
-                    <Link to="/history" className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase">
+                    <Link to="/history" onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase">
                       <History size={18} /> Lịch sử
                     </Link>
                     

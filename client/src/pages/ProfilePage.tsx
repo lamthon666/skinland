@@ -1,7 +1,7 @@
 import { API_BASE } from '../config/api';
 // src/pages/ProfilePage.tsx
 import React, { useState, useEffect } from 'react';
-
+import { Link } from 'react-router-dom';
 import { User, Shield, CheckCircle2, Clock, HelpCircle, LogOut, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useApp } from '../context/AppContext';
@@ -132,6 +132,27 @@ const ProfilePage: React.FC = () => {
 
             <div className="space-y-4">
               
+              {/* 0. ADMIN QUICK LINK */}
+              {user?.role === 'admin' && (
+                <div className="bg-purple-950/30 border border-purple-500/40 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_0_30px_rgba(168,85,247,0.15)] relative overflow-hidden">
+                  <div className="absolute left-0 top-0 w-1.5 h-full bg-purple-500"></div>
+                  <div className="pl-2">
+                    <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest flex items-center gap-2 mb-1">
+                      <Shield size={16} /> Quyền hạn quản trị
+                    </h3>
+                    <p className="text-xs text-gray-300">
+                      Tài khoản của bạn đã được cấp quyền quản trị viên của Skinland.
+                    </p>
+                  </div>
+                  <Link 
+                    to="/admin"
+                    className="shrink-0 flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg font-black text-xs tracking-widest uppercase transition-all shadow-[0_0_20px_rgba(168,85,247,0.3)] active:scale-95 text-center"
+                  >
+                    Chuyển sang chế độ Admin
+                  </Link>
+                </div>
+              )}
+
               {/* 1. TRADE URL */}
               <div className="bg-[#130d26] border border-white/5 rounded-lg flex flex-col sm:flex-row sm:items-center focus-within:border-purple-500/50 transition-colors">
                 <div className="flex-1 p-4">
