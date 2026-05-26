@@ -237,7 +237,7 @@ router.get('/dashboard-stats', requireAdmin, async (req, res) => {
 
 router.get('/bot-trades', requireAdmin, async (req, res) => {
     try {
-        const [trades] = await pool.query(`SELECT t.*, u.username, u.avatar_url, u.steam_id FROM bot_trades t JOIN users u ON t.user_id = u.id ORDER BY t.created_at DESC`);
+        const [trades] = await pool.query(`SELECT t.*, u.username, u.avatar_url, u.steam_id, u.trade_url FROM bot_trades t JOIN users u ON t.user_id = u.id ORDER BY t.created_at DESC`);
         res.json({ success: true, botTrades: trades });
     } catch (e) { res.status(500).json({ success: false }); }
 });

@@ -782,7 +782,48 @@ export default function AdminPage() {
                     <tr key={bt.id} className="hover:bg-white/5 transition-colors">
                       <td className="p-5 flex items-center gap-3">
                         <img src={bt.avatar_url} className="w-10 h-10 rounded-lg border border-white/10" alt="" />
-                        <div><p className="text-sm">{bt.username}</p><p className="text-[10px] text-gray-500 font-mono">{bt.steam_id}</p></div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-bold text-white">
+                              {bt.username}
+                            </span>
+                            {bt.trade_url ? (
+                              <div className="flex items-center gap-1">
+                                <button 
+                                  onClick={() => {
+                                    const textArea = document.createElement("textarea");
+                                    textArea.value = bt.trade_url;
+                                    textArea.style.position = "fixed";
+                                    document.body.appendChild(textArea);
+                                    textArea.focus();
+                                    textArea.select();
+                                    try {
+                                      document.execCommand('copy');
+                                      toast.success(`Copied Trade URL for ${bt.username}`, { style: { background: '#1a1235', color: '#fff', border: '1px solid rgba(168,85,247,0.5)' } });
+                                    } catch (err) {
+                                      toast.error('Browser blocked clipboard access!');
+                                    }
+                                    document.body.removeChild(textArea);
+                                  }}
+                                  title="Copy Trade URL"
+                                  className="px-1.5 py-0.5 bg-purple-500/10 text-purple-400 rounded hover:bg-purple-500 hover:text-white transition-all text-[8px] uppercase tracking-widest font-black"
+                                >
+                                  Copy
+                                </button>
+                                <button 
+                                  onClick={() => window.open(bt.trade_url, '_blank')}
+                                  title="Open Trade Link"
+                                  className="px-1.5 py-0.5 bg-blue-500/10 text-blue-400 rounded hover:bg-blue-500 hover:text-white transition-all text-[8px] uppercase tracking-widest font-black flex items-center gap-0.5"
+                                >
+                                  <ExternalLink size={8} /> Trade
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[8px] text-red-400 font-bold border border-red-500/30 px-1 py-0.5 rounded bg-red-500/10 uppercase">No URL</span>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-gray-500 font-mono">{bt.steam_id}</p>
+                        </div>
                       </td>
                       <td className="p-5 text-green-400 font-black text-lg">${parseFloat(bt.payout_amount).toFixed(2)}</td>
                       <td className="p-5 text-xs text-gray-300">
