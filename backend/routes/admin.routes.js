@@ -109,14 +109,31 @@ router.get('/users', requireAdmin, async (req, res) => {
 });
 
 router.post('/users/:id/balance', requireAdmin, async (req, res) => {
-    await pool.query('UPDATE users SET balance = balance + ? WHERE id = ?', [req.body.amount, req.params.id]);
-    res.json({ success: true, message: `Balance modified!` });
+    try {
+        const [targetUser] = await pool.query('SELECT role FROM users WHERE id = ?', [req.params.id]);
+        if (targetUser.length === 0) return res.status(404).json({ success: false, message: "User not found" });
+        if (targetUser[0].role === 'admin') {
+            return res.status(403).json({ success: false, message: "Không thể chỉnh sửa số dư của tài khoản Admin khác!" });
+        }
+        await pool.query('UPDATE users SET balance = balance + ? WHERE id = ?', [req.body.amount, req.params.id]);
+        res.json({ success: true, message: `Balance modified!` });
+    } catch (e) {
+        res.status(500).json({ success: false, message: "System error" });
+    }
 });
 
 router.post('/users/:id/ban', requireAdmin, async (req, res) => {
-    const [rows] = await pool.query('SELECT is_banned FROM users WHERE id = ?', [req.params.id]);
-    await pool.query('UPDATE users SET is_banned = ? WHERE id = ?', [rows[0].is_banned ? 0 : 1, req.params.id]);
-    res.json({ success: true, message: `Ban status toggled!` });
+    try {
+        const [targetUser] = await pool.query('SELECT role, is_banned FROM users WHERE id = ?', [req.params.id]);
+        if (targetUser.length === 0) return res.status(404).json({ success: false, message: "User not found" });
+        if (targetUser[0].role === 'admin') {
+            return res.status(403).json({ success: false, message: "Không thể cấm (ban) tài khoản Admin khác!" });
+        }
+        await pool.query('UPDATE users SET is_banned = ? WHERE id = ?', [targetUser[0].is_banned ? 0 : 1, req.params.id]);
+        res.json({ success: true, message: `Ban status toggled!` });
+    } catch (e) {
+        res.status(500).json({ success: false, message: "System error" });
+    }
 });
 
 router.get('/users/:id/history', requireAdmin, async (req, res) => {

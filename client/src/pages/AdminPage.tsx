@@ -600,8 +600,14 @@ export default function AdminPage() {
                       <td className="p-5 text-[#00e5ff] text-lg font-black">${parseFloat(u.balance).toFixed(2)}</td>
                       <td className="p-5 text-right space-x-2">
                          <button onClick={() => handleViewHistory(u.id, u.username)} className="p-2 bg-white/5 text-gray-400 rounded-lg hover:text-white transition-colors"><History size={18}/></button>
-                         <button onClick={() => handleEditBalance(u.id, u.username)} className="p-2 bg-white/5 text-gray-400 text-[10px] font-black uppercase px-3 rounded-lg hover:text-white transition-colors tracking-widest">Sửa</button>
-                         <button onClick={() => handleToggleBan(u.id, u.username)} className={`${u.is_banned ? 'text-green-500 bg-green-500/10' : 'text-red-500 bg-red-500/10'} p-2 rounded-lg text-[10px] font-black px-4 uppercase tracking-widest transition-all`}>{u.is_banned ? 'Bỏ cấm' : 'Cấm'}</button>
+                         {u.role === 'admin' ? (
+                           <span className="inline-block text-[9px] bg-purple-500/10 text-purple-400 border border-purple-500/20 px-3 py-1.5 rounded-lg font-black uppercase tracking-widest select-none">ADMIN</span>
+                         ) : (
+                           <>
+                             <button onClick={() => handleEditBalance(u.id, u.username)} className="p-2 bg-white/5 text-gray-400 text-[10px] font-black uppercase px-3 rounded-lg hover:text-white transition-colors tracking-widest">Sửa</button>
+                             <button onClick={() => handleToggleBan(u.id, u.username)} className={`${u.is_banned ? 'text-green-500 bg-green-500/10' : 'text-red-500 bg-red-500/10'} p-2 rounded-lg text-[10px] font-black px-4 uppercase tracking-widest transition-all`}>{u.is_banned ? 'Bỏ cấm' : 'Cấm'}</button>
+                           </>
+                         )}
                       </td>
                     </tr>
                   ))}
