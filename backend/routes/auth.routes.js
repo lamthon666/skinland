@@ -17,9 +17,9 @@ router.get('/user', (req, res) => {
 router.get('/logout', (req, res) => {
     req.logout((err) => {
         if (err) return res.status(500).json({ success: false });
-        req.session.destroy(() => { 
-            res.clearCookie('skinland_session', { path: '/' }); 
-            res.redirect(FRONTEND_URL); 
+        req.session.destroy(() => {
+            res.clearCookie('skinland_session', { path: '/' });
+            res.redirect(FRONTEND_URL);
         });
     });
 });

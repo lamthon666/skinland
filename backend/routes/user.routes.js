@@ -91,7 +91,7 @@ router.get('/inventory', async (req, res) => {
 
                         const marketHashName = description.market_hash_name || description.market_name || description.name;
                         let realPrice = globalSkinPrices.get(marketHashName);
-                        
+
                         // Fallback nếu Skinport không có giá hoặc API bị lỗi
                         if (!realPrice) {
                             realPrice = parseFloat((Math.random() * 45 + 5).toFixed(2));
@@ -107,7 +107,7 @@ router.get('/inventory', async (req, res) => {
             } catch (steamErr) { }
 
             if (inventory.length === 0) {
-                const MOCK_INVENTORY = [{ id: 'mock_1', name: 'AK-47 | Redline', wearTier: 'FIELD-TESTED', price: 15.50, imageUrl: 'https://community.cloudflare.steamstatic.com/economy/image/-9a81dlWLwJ2UUGcVs_nsVtzdOEdtWwKGZZLQHTxDZ7I56KU0Zwwo4NUX4oFJZEHLbXH5ApeO4YmlhxYQknCRvCo04DEVlxkKgpot7HxfDhjxszJemkV092lnYmGmOHLPr7Vn35cppQiiu-Xp4rxiwvl_hBqN2DzIINTIwZqNc-Cqwa-kOzogcLtuM7OziY3unR053ffnQv33083wU2O8g', isStatic: false }];
+                const MOCK_INVENTORY = [{ id: 'mock_1', name: 'AK-47 | Redline', wearTier: 'FIELD-TESTED', price: 15.50, imageUrl: 'https://community.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSI_-RHGavzedxuPUnFniykEtzsWWBzoyuIiifaAchDZUjTOZe4RC_w4buM-6z7wzbgokUyzK-0H08hRGDMA', isStatic: false }];
                 inventory = MOCK_INVENTORY.map(item => ({ ...item, id: item.id + '_' + Date.now().toString().slice(-4) }));
             }
             inventoryCache.set(steamId, { inventory, timestamp: Date.now() });
