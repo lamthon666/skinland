@@ -8,17 +8,17 @@ Skin.Land là nền tảng giao dịch, mua bán vật phẩm (skins) CS:GO mô 
 
 ---
 
-## 🌍 Trải nghiệm thực tế (Live Demo)
-Web đã được nhóm triển khai lên Internet (Vercel & Railway), thầy cô có thể truy cập trực tiếp tại đường dẫn sau để trải nghiệm:
-👉 **[Truy cập Skin.Land tại đây](https://ten-mien-cua-anh.vercel.app)**
+## 🌍 Trải nghiệm thực tế 
+Web đã được nhóm triển khai lên Internet, có thể truy cập trực tiếp tại đường dẫn sau để trải nghiệm:
+👉 **[Truy cập Skin.Land tại đây](https://skinland.vercel.app/)**
 
 ---
 
 ## 👥 Nhóm Thực Hiện: Nhóm 4
-1. **Lâm (Trưởng nhóm)** - *Thiết kế kiến trúc hệ thống, Backend Core, Đăng nhập Steam (Passport.js), Quản lý State (React Context).*
+1. **Lâm (Trưởng nhóm)** - *Thiết kế kiến trúc hệ thống, Backend Core, Đăng nhập Steam (Passport.js), Quản lý State (React Context),Trang đánh giá( ReviewsPage).*
 2. **Đức** - *Xây dựng UI/UX Frontend, Trang chủ, Chợ (Market), Giỏ hàng, Mã Giftcode.*
 3. **Mạnh** - *Thiết kế cơ sở dữ liệu, API Giao dịch (Mua/Bán), Hệ thống Nạp/Rút tiền (Deposit/Withdraw), KYC.*
-4. **Dũng** - *Kiểm thử (QA), Trang Đánh giá (Trustpilot style), Hệ thống Admin quản trị, Deploy dự án.*
+4. **Dũng** - *Kiểm thử (QA), Hoàn thiện hệ thống, Viết báo cáo, Deploy dự án.*
 
 ---
 
@@ -91,7 +91,7 @@ Yêu cầu môi trường: Đã cài đặt **Node.js** (phiên bản 18+), **My
 ## 🌟 Các Tính Năng Nổi Bật (Key Features)
 - **Đăng nhập Steam:** Xác thực người dùng an toàn 100% không cần lưu mật khẩu qua cổng API chính thức của Steam.
 - **Hệ thống Nạp/Rút Tiền:** Hỗ trợ mô phỏng nạp qua Thẻ Tín dụng, Ví điện tử, Crypto và duyệt tự động.
-- **Mua bán Real-time:** Cập nhật số dư và giỏ hàng ngay lập tức khi thực hiện giao dịch nhờ Context API.
+- **Mua bán thời gian thực:** Cập nhật số dư và giỏ hàng ngay lập tức khi thực hiện giao dịch nhờ Context API.
 - **Trang Quản trị (Admin Dashboard):** Thống kê dữ liệu, duyệt yêu cầu rút tiền và duyệt xác minh danh tính (KYC) của người dùng.
 
 > 📝 *Dự án được xây dựng với mục đích học tập và mô phỏng hệ thống thương mại điện tử đặc thù (Gaming Marketplace).*
