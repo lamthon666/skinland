@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Gift, Plus, X, Trash2, ChevronRight, LogOut, History, Backpack, Banknote, User, Shield } from 'lucide-react';
 import RedeemCode from './RedeemCode';
-import DepositModal from './DepositModal'; 
+import DepositModal from './DepositModal';
 import WithdrawModal from './WithdrawModal';
 import NotificationBell from './NotificationBell';
 import { useApp } from '../context/AppContext';
@@ -14,7 +14,7 @@ const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [isRedeemOpen, setIsRedeemOpen] = useState(false); 
+  const [isRedeemOpen, setIsRedeemOpen] = useState(false);
   const [isDepositOpen, setIsDepositOpen] = useState(false);
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
 
@@ -45,12 +45,12 @@ const Navbar: React.FC = () => {
   return (
     <>
       <nav className="flex items-center justify-between px-10 py-4 bg-[#171033] border-b border-white/5 sticky top-0 z-[100] h-[80px]">
-        
+
         {/* --- LOGO --- */}
         <div className="flex-shrink-0">
           <Link to="/" className="flex items-center gap-3 text-white font-[900] text-3xl tracking-tighter hover:opacity-80 transition group">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" className="text-purple-500 group-hover:rotate-12 transition-transform">
-              <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+              <path d="m8 3 4 8 5-5 5 15H2L8 3z" />
             </svg>
             <span className="uppercase leading-none">Skin.Land</span>
           </Link>
@@ -61,27 +61,27 @@ const Navbar: React.FC = () => {
           <Link to="/sell" className="text-white hover:text-purple-400 transition-colors">BÁN ĐỒ</Link>
           <Link to="/buy" className="text-white hover:text-purple-400 transition-colors">MUA ĐỒ</Link>
           <Link to="/reviews" className="text-white hover:text-purple-400 transition-colors">ĐÁNH GIÁ</Link>
-          
+
           {/* NÚT FREE $10 -> MỞ REDEEM CODE */}
-          <button 
+          <button
             onClick={() => setIsRedeemOpen(true)}
             className="flex items-center gap-2 text-[#ffb444] hover:text-white hover:scale-110 transition-all active:scale-95"
           >
-            <Gift size={18} strokeWidth={3} /> 
-            <span className="font-black">NHẬN $10 MIỄN PHÍ</span>
+            <Gift size={18} strokeWidth={3} />
+            <span className="font-black">GIFTCODES</span>
           </button>
         </div>
 
         {/* --- CỤM GIỎ HÀNG & USER --- */}
         <div className="flex items-center gap-6 relative">
-          
+
           {/* DROPDOWN GIỎ HÀNG */}
-          <div 
-            className="relative h-[80px] flex items-center group" 
+          <div
+            className="relative h-[80px] flex items-center group"
             onMouseEnter={() => setIsCartOpen(true)}
             onMouseLeave={() => setIsCartOpen(false)}
           >
-            <button 
+            <button
               onClick={() => navigate('/cart')}
               className="flex items-center gap-3 bg-white text-[#6b21a8] hover:bg-gray-100 px-7 py-3 rounded-xl font-[900] transition shadow-[0_0_25px_rgba(255,255,255,0.2)] h-[50px] relative z-[110]"
             >
@@ -101,24 +101,24 @@ const Navbar: React.FC = () => {
                 <h3 className="text-3xl font-[900] text-white uppercase tracking-tighter">Giỏ hàng của bạn</h3>
                 <div className="flex items-center gap-6">
                   <button onClick={() => clearCart()} className="text-[11px] text-purple-300 hover:text-white uppercase font-black tracking-[0.2em] transition">Xóa tất cả</button>
-                  <button onClick={() => setIsCartOpen(false)} className="text-gray-400 hover:text-white transition-colors"><X size={24} strokeWidth={3}/></button>
+                  <button onClick={() => setIsCartOpen(false)} className="text-gray-400 hover:text-white transition-colors"><X size={24} strokeWidth={3} /></button>
                 </div>
               </div>
-              
+
               <div className="p-5 space-y-3 max-h-[400px] overflow-y-auto bg-[#140b2a]">
                 {cartItems.length > 0 ? (
                   cartItems.map((item) => (
                     <div key={item.cartId || item.id} className="flex items-center gap-5 bg-[#1f133d] hover:bg-[#2a1a52] p-4 rounded-xl border border-white/5 hover:border-purple-500/50 transition duration-300">
                       <div className="w-24 h-16 bg-black/40 rounded-xl p-1 flex items-center justify-center border border-white/5">
-                         <img src={item.imageUrl} alt="" className="max-w-full max-h-full object-contain scale-110" />
+                        <img src={item.imageUrl} alt="" className="max-w-full max-h-full object-contain scale-110" />
                       </div>
                       <div className="flex-grow min-w-0">
                         <p className="text-[15px] font-[800] text-white truncate uppercase">{item.name}</p>
                         <p className="text-[#00e5ff] text-[10px] font-[900] uppercase tracking-[0.25em] mt-1">{item.wearTier}</p>
                       </div>
                       <div className="text-right flex items-center gap-5">
-                         <span className="text-xl font-[900] text-[#00e5ff] tracking-tighter">${item.price.toFixed(2)}</span>
-                         <button onClick={(e) => handleRemove(item.cartId || item.id, e)} className="text-gray-600 hover:text-red-500 transition-colors"><Trash2 size={20} /></button>
+                        <span className="text-xl font-[900] text-[#00e5ff] tracking-tighter">${item.price.toFixed(2)}</span>
+                        <button onClick={(e) => handleRemove(item.cartId || item.id, e)} className="text-gray-600 hover:text-red-500 transition-colors"><Trash2 size={20} /></button>
                       </div>
                     </div>
                   ))
@@ -137,24 +137,24 @@ const Navbar: React.FC = () => {
 
           {/* USER AUTH AREA */}
           {!isLoggedIn ? (
-            <button 
+            <button
               onClick={handleLogin}
               className="flex items-center gap-3 bg-[#171a21] hover:bg-[#2a2e38] border border-white/10 text-white px-5 py-3 rounded-xl font-[800] transition-colors h-[50px] shadow-lg group"
             >
               <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" className="text-white group-hover:scale-110 transition-transform">
-                <path d="M12 0C5.373 0 0 5.373 0 12c0 4.978 3.042 9.244 7.425 11.085l3.528-5.115a4.264 4.264 0 0 1-2.072-3.141l-2.925.86c-.024-.131-.038-.266-.038-.403 0-1.558 1.263-2.821 2.822-2.821.218 0 .43.025.632.072L12.446 7.6c-.035-.164-.055-.333-.055-.506 0-1.636 1.327-2.963 2.964-2.963 1.636 0 2.963 1.327 2.963 2.963 0 1.637-1.327 2.964-2.963 2.964-.46 0-.895-.107-1.282-.296l-2.85 4.672c.083.212.132.443.132.686 0 1.071-.869 1.94-1.94 1.94a1.942 1.942 0 0 1-1.785-1.189l-2.61.767c.307.973 1.226 1.68 2.308 1.68 1.341 0 2.428-1.087 2.428-2.428 0-.306-.057-.597-.158-.865l2.871-4.707c.367.165.775.26 1.203.26 1.636 0 2.963-1.327 2.963-2.964 0-1.636-1.327-2.963-2.963-2.963-1.637 0-2.964 1.327-2.964 2.963 0 .47.113.913.313 1.306l-3.046 4.887a4.237 4.237 0 0 0-1.71-.365c-2.348 0-4.252 1.904-4.252 4.252 0 .546.104 1.068.293 1.55l-3.834 5.56C3.04 19.864 0 16.273 0 12 0 5.373 5.373 0 12 0z"/>
+                <path d="M12 0C5.373 0 0 5.373 0 12c0 4.978 3.042 9.244 7.425 11.085l3.528-5.115a4.264 4.264 0 0 1-2.072-3.141l-2.925.86c-.024-.131-.038-.266-.038-.403 0-1.558 1.263-2.821 2.822-2.821.218 0 .43.025.632.072L12.446 7.6c-.035-.164-.055-.333-.055-.506 0-1.636 1.327-2.963 2.964-2.963 1.636 0 2.963 1.327 2.963 2.963 0 1.637-1.327 2.964-2.963 2.964-.46 0-.895-.107-1.282-.296l-2.85 4.672c.083.212.132.443.132.686 0 1.071-.869 1.94-1.94 1.94a1.942 1.942 0 0 1-1.785-1.189l-2.61.767c.307.973 1.226 1.68 2.308 1.68 1.341 0 2.428-1.087 2.428-2.428 0-.306-.057-.597-.158-.865l2.871-4.707c.367.165.775.26 1.203.26 1.636 0 2.963-1.327 2.963-2.964 0-1.636-1.327-2.963-2.963-2.963-1.637 0-2.964 1.327-2.964 2.963 0 .47.113.913.313 1.306l-3.046 4.887a4.237 4.237 0 0 0-1.71-.365c-2.348 0-4.252 1.904-4.252 4.252 0 .546.104 1.068.293 1.55l-3.834 5.56C3.04 19.864 0 16.273 0 12 0 5.373 5.373 0 12 0z" />
               </svg>
               <span className="tracking-widest uppercase text-[12px]">Đăng nhập</span>
             </button>
           ) : (
             <div className="flex items-center gap-4">
-              
+
               {/* === [MỚI] COMPONENT CHUÔNG THÔNG BÁO === */}
               <NotificationBell userId={user?.id} />
 
               {/* BALANCE BOX -> MỞ DEPOSIT MODAL */}
-              <div 
-                onClick={() => setIsDepositOpen(true)} 
+              <div
+                onClick={() => setIsDepositOpen(true)}
                 className="flex items-center gap-3 bg-[#7e22ce] hover:bg-[#6b21a8] text-white px-5 py-3 rounded-xl font-[900] transition shadow-lg h-[50px] cursor-pointer group"
               >
                 <span className="text-[16px] tracking-tight">
@@ -166,18 +166,18 @@ const Navbar: React.FC = () => {
               </div>
 
               {/* USER DROPDOWN */}
-              <div 
+              <div
                 className="relative h-[80px] flex items-center"
                 onMouseEnter={() => setIsUserMenuOpen(true)}
                 onMouseLeave={() => setIsUserMenuOpen(false)}
               >
                 <div className="w-12 h-12 rounded-xl overflow-hidden cursor-pointer hover:ring-2 hover:ring-purple-500 transition-all border-2 border-white/5 relative z-[110]">
-                    <img src={user?.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+                  <img src={user?.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
                 </div>
 
                 <div className={`absolute top-[70px] right-0 w-[240px] bg-[#1a113a] rounded-2xl border-2 border-purple-500/40 shadow-[0_30px_60px_rgba(0,0,0,0.8)] transition-all duration-300 origin-top-right overflow-hidden z-[120]
                   ${isUserMenuOpen ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 -translate-y-4 pointer-events-none'}`}>
-                  
+
                   <div className="p-5 border-b border-white/10 bg-[#23174d] flex items-center gap-4">
                     <img src={user?.avatar_url} alt="Avatar" className="w-10 h-10 rounded-lg" />
                     <div className="overflow-hidden">
@@ -199,22 +199,22 @@ const Navbar: React.FC = () => {
                         <Shield size={18} className="text-purple-400" /> Chế độ Admin
                       </Link>
                     )}
-                    
+
                     <Link to="/sell" onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase">
                       <Backpack size={18} /> Kho đồ
                     </Link>
-                    
-                    <button 
-                      onClick={() => { setIsWithdrawOpen(true); setIsUserMenuOpen(false); }} 
+
+                    <button
+                      onClick={() => { setIsWithdrawOpen(true); setIsUserMenuOpen(false); }}
                       className="w-full flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase text-left"
                     >
                       <Banknote size={18} /> Rút tiền
                     </button>
-                    
+
                     <Link to="/history" onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase">
                       <History size={18} /> Lịch sử
                     </Link>
-                    
+
                     <div className="h-[1px] bg-white/10 my-1 mx-2"></div>
                     <button onClick={handleLogout} className="w-full flex items-center gap-3 p-3 hover:bg-red-500/10 rounded-xl transition-colors text-red-400 font-[800] text-sm uppercase text-left">
                       <LogOut size={18} /> Đăng xuất
@@ -229,19 +229,19 @@ const Navbar: React.FC = () => {
 
       {/* COMPONENT POPUP REDEEM CODE */}
       <RedeemCode isOpen={isRedeemOpen} onClose={() => setIsRedeemOpen(false)} />
-      
+
       {/* COMPONENT POPUP NẠP TIỀN */}
       <DepositModal isOpen={isDepositOpen} onClose={() => setIsDepositOpen(false)} />
 
       {/* COMPONENT POPUP RÚT TIỀN */}
-      <WithdrawModal 
-        isOpen={isWithdrawOpen} 
-        onClose={() => setIsWithdrawOpen(false)} 
-        user={user} 
+      <WithdrawModal
+        isOpen={isWithdrawOpen}
+        onClose={() => setIsWithdrawOpen(false)}
+        user={user}
         onSuccess={(updatedUser) => {
-          setUser(updatedUser); 
+          setUser(updatedUser);
           window.dispatchEvent(new Event('balance-updated'));
-        }} 
+        }}
       />
     </>
   );

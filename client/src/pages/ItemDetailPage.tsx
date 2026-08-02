@@ -120,10 +120,30 @@ const ItemDetailPage: React.FC = () => {
             </p>
             
             <div className="bg-[#1a1235] rounded-2xl border border-white/5 p-8 mb-8 shadow-lg">
-              <p className="text-gray-500 font-bold uppercase tracking-widest text-xs mb-1">Giá rẻ nhất</p>
-              <p className="text-5xl font-black text-[#00e5ff] tracking-tighter mb-8">
-                ${cheapestOffer ? parseFloat(cheapestOffer.price).toLocaleString('en-US', { minimumFractionDigits: 2 }) : 'N/A'}
-              </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+                <div>
+                  <p className="text-gray-500 font-bold uppercase tracking-widest text-xs mb-1">Giá rẻ nhất</p>
+                  <p className="text-5xl font-black text-[#00e5ff] tracking-tighter">
+                    ${cheapestOffer ? parseFloat(cheapestOffer.price).toLocaleString('en-US', { minimumFractionDigits: 2 }) : 'N/A'}
+                  </p>
+                </div>
+                {cheapestOffer && (
+                  <div className="flex items-center gap-3 bg-[#130d26] border border-white/10 px-4 py-3 rounded-xl">
+                    <img src={cheapestOffer.seller_avatar || 'https://via.placeholder.com/40'} className="w-10 h-10 rounded-lg border border-white/10 object-cover" alt="" />
+                    <div className="text-left min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-black uppercase tracking-wider text-white truncate">{cheapestOffer.seller_name}</span>
+                        {cheapestOffer.seller_kyc === 'verified' && (
+                          <span className="text-[8px] bg-green-500/20 text-green-400 border border-green-500/30 px-1.5 py-0.5 rounded font-black uppercase tracking-widest">KYC</span>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-0.5">
+                        {cheapestOffer.seller_completed_trades || 0} Giao dịch P2P
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
               
               <button 
                 disabled={!cheapestOffer}
@@ -157,10 +177,10 @@ const ItemDetailPage: React.FC = () => {
 
           <div className="flex flex-col gap-2">
             {offers.length > 0 ? offers.map((offer) => (
-              <div key={offer.id} className="flex items-center bg-[#1a1235] border border-white/5 p-4 rounded-xl hover:bg-[#211742] hover:border-[#00e5ff]/30 transition-all group">
+              <div key={offer.id} className="flex flex-wrap md:flex-nowrap items-center bg-[#1a1235] border border-white/5 p-4 rounded-xl hover:bg-[#211742] hover:border-[#00e5ff]/30 transition-all group gap-4">
                 
                 {/* 1. Ảnh nhỏ & Soi */}
-                <div className="w-24 relative flex justify-center">
+                <div className="w-20 relative flex justify-center shrink-0">
                   <img src={skinInfo.image_url.startsWith('http') ? skinInfo.image_url : `${API_BASE}${skinInfo.image_url}`} alt="" className="w-16 opacity-80 group-hover:opacity-100 transition-opacity" />
                   <button className="absolute -bottom-1 -right-1 p-1.5 bg-black/60 hover:bg-black rounded-full opacity-0 group-hover:opacity-100 transition-all">
                     <MousePointer2 size={12}/>
@@ -168,7 +188,7 @@ const ItemDetailPage: React.FC = () => {
                 </div>
 
                 {/* 2. Wear & Float Bar (XỬ LÝ ĐỒ TĨNH Ở ĐÂY) */}
-                <div className="w-72 px-10">
+                <div className="w-64 px-4 shrink-0">
                   {offer.float_value !== null ? (
                     <>
                       <div className="flex items-center gap-2 mb-1">
@@ -188,8 +208,24 @@ const ItemDetailPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* 3. Trade Lock Status */}
-                <div className="flex-grow flex items-center justify-center">
+                {/* 3. Thông tin người bán */}
+                <div className="w-60 px-4 flex items-center gap-3 border-l border-r border-white/5 shrink-0">
+                  <img src={offer.seller_avatar || 'https://via.placeholder.com/36'} className="w-9 h-9 rounded-lg border border-white/10 object-cover shrink-0" alt="" />
+                  <div className="flex flex-col min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-black uppercase tracking-wider text-white truncate">{offer.seller_name}</span>
+                      {offer.seller_kyc === 'verified' && (
+                        <span className="text-[8px] bg-green-500/20 text-green-400 border border-green-500/30 px-1 py-0.5 rounded font-black uppercase tracking-widest shrink-0">KYC</span>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-0.5">
+                      {offer.seller_completed_trades || 0} Giao dịch P2P
+                    </p>
+                  </div>
+                </div>
+
+                {/* 4. Trade Lock Status */}
+                <div className="flex-grow flex items-center justify-center shrink-0">
                   {offer.is_locked ? (
                     <span className="flex items-center gap-1.5 text-[10px] text-red-400 font-bold uppercase tracking-widest bg-red-500/10 px-3 py-1.5 rounded-full"><Lock size={12}/> Đang khóa</span>
                   ) : (
@@ -197,13 +233,13 @@ const ItemDetailPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* 4. Giá tiền */}
-                <div className="w-40 text-right px-8">
+                {/* 5. Giá tiền */}
+                <div className="w-36 text-right px-4 shrink-0">
                   <span className="text-2xl font-[1000] text-white tracking-tighter">${parseFloat(offer.price).toFixed(2)}</span>
                 </div>
 
-                {/* 5. Hành động */}
-                <div className="flex gap-2">
+                {/* 6. Hành động */}
+                <div className="flex gap-2 shrink-0 ml-auto">
                   <button onClick={() => handleBuyNow(offer)} className="bg-white/5 hover:bg-white/10 text-white px-5 py-2.5 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all">
                     Mua ngay
                   </button>

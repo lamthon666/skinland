@@ -109,6 +109,12 @@ router.post('/sell/p2p', strictLimiter, async (req, res) => {
                 [skin_id, req.user.id, wearTier, item.float || null, safePrice, item.id.toString()]);
             await conn.commit();
             req.io.emit('new_market_item', { itemName: item.name, price: safePrice, imageUrl: item.imageUrl });
+            req.io.to(`user_${req.user.id}`).emit('notification', {
+                title: 'Niêm yết thành công',
+                message: `${item.name} đã được đăng bán với giá $${safePrice.toFixed(2)}`,
+                type: 'success',
+                actionUrl: '/history'
+            });
             res.json({ success: true, message: "Listed!" });
         } catch (dbError) { await conn.rollback(); throw dbError; } finally { conn.release(); }
     } catch (error) { res.status(500).json({ success: false }); }
@@ -123,6 +129,12 @@ router.post('/market/cancel', strictLimiter, async (req, res) => {
         if (offers.length === 0) { await conn.rollback(); return res.status(404).json({ success: false }); }
         await conn.query('DELETE FROM skin_offers WHERE id = ?', [offers[0].id]);
         await conn.commit();
+        req.io.to(`user_${req.user.id}`).emit('notification', {
+            title: 'Hủy niêm yết thành công',
+            message: `Vật phẩm đã được thu hồi về kho đồ của bạn`,
+            type: 'info',
+            actionUrl: '/sell'
+        });
         res.json({ success: true, message: "Returned!" });
     } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
@@ -177,6 +189,13 @@ router.post('/buy', strictLimiter, async (req, res) => {
         await conn.query(`DELETE FROM skin_offers WHERE id IN (${placeholders})`, uniqueItemIds);
         const [updatedUser] = await conn.query('SELECT balance FROM users WHERE id = ?', [req.user.id]);
         await conn.commit();
+        req.io.to(`user_${req.user.id}`).emit('notification', {
+            title: 'Mua hàng thành công',
+            message: `Thanh toán thành công! Tiền đang tạm giữ — chờ người bán gửi đồ qua Steam.`,
+            type: 'success',
+            actionUrl: '/history?tab=p2p'
+        });
+        req.io.to(`user_${req.user.id}`).emit('force_balance_update');
         res.json({ success: true, message: "Thanh toán thành công! Tiền đang được tạm giữ, chờ người bán gửi đồ.", newBalance: updatedUser[0].balance });
     } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
@@ -298,7 +317,20 @@ router.post('/p2p-trades/:id/sent', strictLimiter, async (req, res) => {
         if (rows.length === 0) return res.status(400).json({ success: false });
         
         await conn.query('UPDATE p2p_trades SET status = "pending_buyer" WHERE id = ?', [req.params.id]);
-        req.io.to(`user_${rows[0].buyer_id}`).emit('notification', { title: "Trade Offer Sent!", message: `Người bán đã gửi Trade Offer cho món đồ ${rows[0].item_name}. Vui lòng kiểm tra Steam và xác nhận!`, type: "info" });
+        req.io.to(`user_${rows[0].buyer_id}`).emit('notification', {
+            title: 'Người bán đã gửi Trade Offer!',
+            message: `Người bán đã gửi Trade Offer cho ${rows[0].item_name}. Kiểm tra Steam và xác nhận nhận đồ!`,
+            type: 'info',
+            actionUrl: '/history?tab=p2p'
+        });
+        req.io.to(`user_${req.user.id}`).emit('notification', {
+            title: 'Đã xác nhận gửi Trade Offer',
+            message: `Bạn đã gửi Trade Offer cho ${rows[0].item_name}. Đang chờ người mua xác nhận.`,
+            type: 'info',
+            actionUrl: '/history?tab=p2p'
+        });
+        req.io.to(`user_${rows[0].buyer_id}`).emit('new_p2p_trade');
+        req.io.to(`user_${req.user.id}`).emit('new_p2p_trade');
         res.json({ success: true, message: "Marked as sent!" });
     } catch (e) { res.status(500).json({ success: false }); } finally { conn.release(); }
 });
@@ -320,8 +352,21 @@ router.post('/p2p-trades/:id/received', strictLimiter, async (req, res) => {
         await conn.query('INSERT INTO sold_assets (asset_id, user_id) VALUES (?, ?)', [trade.asset_id, trade.seller_id]);
 
         await conn.commit();
-        req.io.to(`user_${trade.seller_id}`).emit('notification', { title: "Item Sold!", message: `Giao dịch hoàn tất! Đã cộng $${sellerReceive.toFixed(2)}`, type: 'success' });
+        req.io.to(`user_${trade.seller_id}`).emit('notification', {
+            title: 'Giao dịch P2P hoàn tất!',
+            message: `Người mua đã xác nhận nhận ${trade.item_name}. Đã cộng $${sellerReceive.toFixed(2)} vào tài khoản.`,
+            type: 'success',
+            actionUrl: '/history?tab=p2p'
+        });
+        req.io.to(`user_${req.user.id}`).emit('notification', {
+            title: 'Đã nhận đồ thành công!',
+            message: `Giao dịch ${trade.item_name} hoàn tất. Vật phẩm đã vào kho Steam của bạn.`,
+            type: 'success',
+            actionUrl: '/history?tab=p2p'
+        });
         req.io.to(`user_${trade.seller_id}`).emit('force_balance_update');
+        req.io.to(`user_${req.user.id}`).emit('new_p2p_trade');
+        req.io.to(`user_${trade.seller_id}`).emit('new_p2p_trade');
         res.json({ success: true, message: "Giao dịch hoàn tất!" });
     } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
@@ -332,7 +377,24 @@ router.post('/p2p-trades/:id/dispute', strictLimiter, async (req, res) => {
         const [rows] = await pool.query('SELECT * FROM p2p_trades WHERE id = ? AND (buyer_id = ? OR seller_id = ?)', [req.params.id, req.user.id, req.user.id]);
         if (rows.length === 0 || rows[0].status === 'completed' || rows[0].status === 'cancelled') return res.status(400).json({ success: false });
         
-        await pool.query('UPDATE p2p_trades SET status = "disputed" WHERE id = ?', [req.params.id]);
+        const trade = rows[0];
+        await pool.query('UPDATE p2p_trades SET status = "disputed" WHERE id = ?', [trade.id]);
+        
+        req.io.to(`user_${trade.buyer_id}`).emit('notification', {
+            title: 'Khiếu nại giao dịch P2P',
+            message: `Giao dịch ${trade.item_name} đã chuyển sang khiếu nại. Tiền được giữ an toàn tại Escrow chờ Admin kiểm tra.`,
+            type: 'warning',
+            actionUrl: '/history?tab=p2p'
+        });
+        req.io.to(`user_${trade.seller_id}`).emit('notification', {
+            title: 'Khiếu nại giao dịch P2P',
+            message: `Giao dịch ${trade.item_name} đã chuyển sang khiếu nại. Tiền được giữ an toàn tại Escrow chờ Admin kiểm tra.`,
+            type: 'warning',
+            actionUrl: '/history?tab=p2p'
+        });
+        req.io.to(`user_${trade.buyer_id}`).emit('new_p2p_trade');
+        req.io.to(`user_${trade.seller_id}`).emit('new_p2p_trade');
+
         res.json({ success: true, message: "Đã mở khiếu nại! Admin sẽ kiểm tra." });
     } catch (e) { res.status(500).json({ success: false }); }
 });

@@ -63,7 +63,6 @@ function App() {
       socket.on('new_withdraw_request', () => toast(' There is a withdrawal request awaiting approval!', { icon: '⚠️' }));
       socket.on('new_deposit_request', () => toast(' There is a new deposit request!', { icon: '⚠️' }));
       socket.on('new_kyc_request', () => toast(' There is a new KYC request!', { icon: '⚠️' }));
-      socket.on('new_bot_trade_request', () => toast(' Mới có người thao tác Bán Nhanh. Chờ duyệt!', { icon: '🤖' }));
     }
 
     // Dọn dẹp lưới hứng khi tải lại trang để không bị lặp thông báo
@@ -73,7 +72,6 @@ function App() {
       socket.off('new_withdraw_request');
       socket.off('new_deposit_request');
       socket.off('new_kyc_request');
-      socket.off('new_bot_trade_request');
       socket.off('force_balance_update', forceBalanceUpdate);
     };
   }, [user]);

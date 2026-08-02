@@ -6,7 +6,7 @@ import {
   Lock, CheckCircle,ExternalLink, Users, Gift, 
   DollarSign, Plus, Trash2, History, X, Settings, Landmark, 
   ShoppingBag, Megaphone, ShieldAlert, Filter, Mail, ShieldCheck,
-  ChevronLeft, ChevronRight, LayoutDashboard, ArrowUpRight, ArrowDownRight, Zap
+  ChevronLeft, ChevronRight, LayoutDashboard, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { io } from 'socket.io-client';
@@ -15,7 +15,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 // Initialize socket
 const socket = io(`${API_BASE}`, { withCredentials: true });
 
-type AdminTab = 'dashboard' | 'deposits' | 'withdrawals' | 'kyc' | 'bot_trades' | 'p2p_disputes' | 'users' | 'market' | 'giftcodes' | 'broadcast' | 'settings';
+type AdminTab = 'dashboard' | 'deposits' | 'withdrawals' | 'kyc' | 'p2p_disputes' | 'users' | 'market' | 'giftcodes' | 'broadcast' | 'settings';
 
 export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false);
@@ -31,7 +31,7 @@ export default function AdminPage() {
   const [marketItems, setMarketItems] = useState<any[]>([]);
   const [giftcodes, setGiftcodes] = useState<any[]>([]);
   const [kycRequests, setKycRequests] = useState<any[]>([]); 
-  const [botTrades, setBotTrades] = useState<any[]>([]);
+
   const [p2pDisputes, setP2pDisputes] = useState<any[]>([]);
   
   // Pagination states
@@ -91,7 +91,7 @@ export default function AdminPage() {
     }
     if (activeTab === 'giftcodes') fetch(`${apiBase}/giftcodes`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setGiftcodes(d.codes));
     if (activeTab === 'kyc') fetch(`${apiBase}/kyc`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setKycRequests(d.requests));
-    if (activeTab === 'bot_trades') fetch(`${apiBase}/bot-trades`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setBotTrades(d.botTrades));
+
     if (activeTab === 'p2p_disputes') fetch(`${apiBase}/p2p-disputes`, { credentials: 'include' }).then(r => r.json()).then(d => d.success && setP2pDisputes(d.disputes));
   };
 
@@ -136,17 +136,12 @@ export default function AdminPage() {
         toast('New KYC Submission!', { icon: '🆔', style: { background: '#1a1235', color: '#fff' } });
         fetchAllData();
       });
-      socket.on('new_bot_trade_request', () => {
-        toast('New Bot Trade Pending!', { icon: '🤖', style: { background: '#1a1235', color: '#fff' } });
-        fetchAllData();
-      });
     }
     return () => {
       socket.off('new_deposit_request');
       socket.off('new_withdraw_request');
       socket.off('new_market_item');
       socket.off('new_kyc_request');
-      socket.off('new_bot_trade_request');
     };
   }, [isAdmin, activeTab]);
 
@@ -178,9 +173,6 @@ export default function AdminPage() {
     fetch(`${API_BASE}/api/admin/withdrawals/${id}/${action}`, { method: 'POST', credentials: 'include' }).then(res => res.json()).then(data => { toast.success(data.message); fetchAllData(); });
   };
   
-  const handleActionBotTrade = (id: number, action: 'approve' | 'reject') => {
-    fetch(`${API_BASE}/api/admin/bot-trades/${id}/${action}`, { method: 'POST', credentials: 'include' }).then(res => res.json()).then(data => { toast.success(data.message); fetchAllData(); });
-  };
   
   const handleResolveDispute = (id: number, action: 'refund_buyer' | 'force_payout_seller') => {
     fetch(`${API_BASE}/api/admin/p2p-disputes/${id}/resolve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ action }) })
@@ -293,7 +285,6 @@ export default function AdminPage() {
             { id: 'deposits', icon: DollarSign, label: 'Nạp tiền' },
             { id: 'withdrawals', icon: Landmark, label: 'Rút tiền' },
             { id: 'kyc', icon: ShieldCheck, label: 'Duyệt KYC' },
-            { id: 'bot_trades', icon: Zap, label: 'Giao dịch Bot' },
             { id: 'p2p_disputes', icon: ShieldAlert, label: 'Tranh chấp P2P' },
             { id: 'users', icon: Users, label: 'Người chơi' },
             { id: 'market', icon: ShoppingBag, label: 'Chợ' },
@@ -305,9 +296,6 @@ export default function AdminPage() {
               <btn.icon size={18} /> {btn.label}
               {btn.id === 'kyc' && kycRequests.length > 0 && (
                 <span className="ml-auto bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{kycRequests.length}</span>
-              )}
-              {btn.id === 'bot_trades' && botTrades.filter(b => b.status === 'pending').length > 0 && (
-                <span className="ml-auto bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{botTrades.filter(b => b.status === 'pending').length}</span>
               )}
               {btn.id === 'p2p_disputes' && p2pDisputes.length > 0 && (
                 <span className="ml-auto bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{p2pDisputes.length}</span>
@@ -773,80 +761,7 @@ export default function AdminPage() {
               </div>
             )}
 
-            {/* BOT TRADES */}
-            {activeTab === 'bot_trades' && (
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#201545] text-[10px] uppercase tracking-widest text-gray-400 font-black">
-                    <th className="p-5">Người dùng</th><th className="p-5">Số tiền trả</th><th className="p-5">Món đồ</th><th className="p-5">Trạng thái</th><th className="p-5 text-right">Hành động</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5 font-bold">
-                  {botTrades.map(bt => {
-                      const items = typeof bt.items === 'string' ? JSON.parse(bt.items) : bt.items;
-                      return (
-                    <tr key={bt.id} className="hover:bg-white/5 transition-colors">
-                      <td className="p-5 flex items-center gap-3">
-                        <img src={bt.avatar_url} className="w-10 h-10 rounded-lg border border-white/10" alt="" />
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-white">
-                              {bt.username}
-                            </span>
-                            {bt.trade_url ? (
-                              <div className="flex items-center gap-1">
-                                <button 
-                                  onClick={() => {
-                                    const textArea = document.createElement("textarea");
-                                    textArea.value = bt.trade_url;
-                                    textArea.style.position = "fixed";
-                                    document.body.appendChild(textArea);
-                                    textArea.focus();
-                                    textArea.select();
-                                    try {
-                                      document.execCommand('copy');
-                                      toast.success(`Copied Trade URL for ${bt.username}`, { style: { background: '#1a1235', color: '#fff', border: '1px solid rgba(168,85,247,0.5)' } });
-                                    } catch (err) {
-                                      toast.error('Browser blocked clipboard access!');
-                                    }
-                                    document.body.removeChild(textArea);
-                                  }}
-                                  title="Copy Trade URL"
-                                  className="px-1.5 py-0.5 bg-purple-500/10 text-purple-400 rounded hover:bg-purple-500 hover:text-white transition-all text-[8px] uppercase tracking-widest font-black"
-                                >
-                                  Copy
-                                </button>
-                                <button 
-                                  onClick={() => window.open(bt.trade_url, '_blank')}
-                                  title="Open Trade Link"
-                                  className="px-1.5 py-0.5 bg-blue-500/10 text-blue-400 rounded hover:bg-blue-500 hover:text-white transition-all text-[8px] uppercase tracking-widest font-black flex items-center gap-0.5"
-                                >
-                                  <ExternalLink size={8} /> Trade
-                                </button>
-                              </div>
-                            ) : (
-                              <span className="text-[8px] text-red-400 font-bold border border-red-500/30 px-1 py-0.5 rounded bg-red-500/10 uppercase">No URL</span>
-                            )}
-                          </div>
-                          <p className="text-[10px] text-gray-500 font-mono">{bt.steam_id}</p>
-                        </div>
-                      </td>
-                      <td className="p-5 text-green-400 font-black text-lg">${parseFloat(bt.payout_amount).toFixed(2)}</td>
-                      <td className="p-5 text-xs text-gray-300">
-                          {items.length} item(s)
-                      </td>
-                      <td className="p-5"><span className={`text-[10px] px-3 py-1 rounded-full uppercase ${bt.status === 'pending' ? 'bg-yellow-500/10 text-yellow-500' : bt.status === 'completed' ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>{bt.status}</span></td>
-                      <td className="p-5 text-right space-x-2">
-                        {bt.status === 'pending' && (
-                          <><button onClick={() => handleActionBotTrade(bt.id, 'approve')} className="bg-green-500 text-black px-4 py-2 rounded-lg text-[10px] font-black mr-2 uppercase">Đã giao (Thanh toán)</button>
-                          <button onClick={() => handleActionBotTrade(bt.id, 'reject')} className="bg-red-500 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase">Từ chối</button></>
-                        )}
-                      </td>
-                    </tr>
-                  )})}
-                </tbody>
-              </table>
-            )}
+
 
             {/* P2P DISPUTES */}
             {activeTab === 'p2p_disputes' && (

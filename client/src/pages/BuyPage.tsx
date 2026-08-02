@@ -3,7 +3,7 @@ import { API_BASE } from '../config/api';
 import React, { useState, useEffect } from 'react';
 
 import { useNavigate } from 'react-router-dom';
-import { Search, ChevronDown, ChevronUp, Check, SlidersHorizontal, Star } from 'lucide-react';
+import { Search, ChevronDown, ChevronUp, Check, SlidersHorizontal } from 'lucide-react';
 import { Pagination, ConfigProvider, theme } from 'antd';
 
 const WEAPON_CATEGORIES = [
@@ -16,6 +16,12 @@ const WEAPON_CATEGORIES = [
   { name: 'MACHINE GUN', items: ['M249', 'Negev'] },
   { name: 'GLOVES', items: ['Sport Gloves', 'Specialist Gloves', 'Moto Gloves', 'Hand Wraps'] },
   { name: 'OTHER', items: ['Agent', 'Music Kit', 'Sticker', 'Key', 'Container'] },
+];
+
+const SPECIAL_TYPES = [
+  { label: 'StatTrak™', value: 'StatTrak' },
+  { label: 'Souvenir', value: 'Souvenir' },
+  { label: 'Thường (Normal)', value: 'Normal' }
 ];
 
 const EXTERIORS = ['Factory New', 'Minimal Wear', 'Field-Tested', 'Well-Worn', 'Battle-Scarred', 'Not Painted'];
@@ -31,6 +37,8 @@ const BuyPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedExteriors, setSelectedExteriors] = useState<string[]>([]);
   const [isExteriorOpen, setIsExteriorOpen] = useState(true);
+  const [selectedSpecialTypes, setSelectedSpecialTypes] = useState<string[]>([]);
+  const [isTypeOpen, setIsTypeOpen] = useState(true);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [selectedSubWeapons, setSelectedSubWeapons] = useState<string[]>([]);
   const [minPrice, setMinPrice] = useState<number | ''>('');
@@ -44,7 +52,7 @@ const BuyPage: React.FC = () => {
   // Tự động quay về trang 1 nếu thay đổi bộ lọc
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedExteriors, selectedSubWeapons, minPrice, maxPrice, sortOrder]);
+  }, [searchQuery, selectedExteriors, selectedSpecialTypes, selectedSubWeapons, minPrice, maxPrice, sortOrder]);
 
   // [MỚI] Tách hàm tải dữ liệu để dùng chung cho Socket.io
   const fetchMarketData = () => {
@@ -60,7 +68,10 @@ const BuyPage: React.FC = () => {
             price: parseFloat(item.starting_price),
             imageUrl: item.image_url.startsWith('http') ? item.image_url : `${API_BASE}${item.image_url}`,
             stock: item.quantity,
-            isStatTrak: item.name.toLowerCase().includes('stattrak') || item.name.includes('ST™')
+            cheapestSellerName: item.cheapest_seller_name || null,
+            cheapestSellerAvatar: item.cheapest_seller_avatar || null,
+            isStatTrak: item.name.toLowerCase().includes('stattrak') || item.name.includes('ST™'),
+            isSouvenir: item.name.toLowerCase().includes('souvenir') || item.name.includes('SO™')
           }));
           setMarketItems(formattedItems);
         }
@@ -86,6 +97,10 @@ const BuyPage: React.FC = () => {
     setSelectedExteriors(prev => prev.includes(ext) ? prev.filter(e => e !== ext) : [...prev, ext]);
   };
 
+  const toggleSpecialType = (typeVal: string) => {
+    setSelectedSpecialTypes(prev => prev.includes(typeVal) ? prev.filter(t => t !== typeVal) : [...prev, typeVal]);
+  };
+
   const toggleSubWeapon = (weapon: string) => {
     setSelectedSubWeapons(prev => prev.includes(weapon) ? prev.filter(w => w !== weapon) : [...prev, weapon]);
   };
@@ -105,16 +120,24 @@ const BuyPage: React.FC = () => {
     const skinExt = (skin.wearTier || '').replace('-', ' ').toLowerCase(); 
     const matchExt = selectedExteriors.length === 0 || 
                      (skin.wearTier && selectedExteriors.some(e => e.replace('-', ' ').toLowerCase() === skinExt));
+    
+    const matchType = selectedSpecialTypes.length === 0 ||
+                      (selectedSpecialTypes.includes('StatTrak') && skin.isStatTrak) ||
+                      (selectedSpecialTypes.includes('Souvenir') && skin.isSouvenir) ||
+                      (selectedSpecialTypes.includes('Normal') && !skin.isStatTrak && !skin.isSouvenir);
+
     const matchSubWeapon = selectedSubWeapons.length === 0 || 
-                           selectedSubWeapons.some(w => 
-                             skin.name.toLowerCase().includes(w.toLowerCase()) || 
-                             (skin.weaponType && skin.weaponType.toLowerCase() === w.toLowerCase())
-                           );
+                           selectedSubWeapons.some(w => {
+                             if (w === 'StatTrak') return skin.isStatTrak;
+                             if (w === 'Souvenir') return skin.isSouvenir;
+                             return skin.name.toLowerCase().includes(w.toLowerCase()) || 
+                              (skin.weaponType && skin.weaponType.toLowerCase() === w.toLowerCase());
+                           });
     const isAboveMin = minPrice === '' || skin.price >= Number(minPrice);
     const isBelowMax = maxPrice === '' || skin.price <= Number(maxPrice);
     const matchPrice = isAboveMin && isBelowMax;
 
-    return matchSearch && matchExt && matchSubWeapon && matchPrice;
+    return matchSearch && matchExt && matchType && matchSubWeapon && matchPrice;
   }).sort((a, b) => {
     if (sortOrder === 'asc') return a.price - b.price;
     if (sortOrder === 'desc') return b.price - a.price;
@@ -153,6 +176,31 @@ const BuyPage: React.FC = () => {
       <div className="max-w-[1440px] w-full px-8 py-8 flex gap-8 items-start">
         
         <aside className="w-[260px] flex-shrink-0 space-y-4 sticky top-[100px] z-10">
+          <div className="bg-[#1a1235] rounded-lg border border-white/5 overflow-hidden shadow-lg">
+            <button 
+              onClick={() => setIsTypeOpen(!isTypeOpen)}
+              className="w-full flex items-center justify-between p-4 text-[13px] font-bold tracking-widest uppercase text-gray-300 hover:bg-white/5 transition-colors"
+            >
+              PHÂN LOẠI
+              {isTypeOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+            {isTypeOpen && (
+              <div className="p-4 pt-0 space-y-3">
+                {SPECIAL_TYPES.map((typeObj) => {
+                  const isChecked = selectedSpecialTypes.includes(typeObj.value);
+                  return (
+                    <div key={typeObj.value} onClick={() => toggleSpecialType(typeObj.value)} className="flex items-center gap-3 cursor-pointer group">
+                      <div className={`w-[22px] h-[22px] rounded-md border flex items-center justify-center transition-colors ${isChecked ? 'bg-[#6b21a8] border-[#6b21a8]' : 'bg-transparent border-[#4a3a77] group-hover:border-[#6b21a8]'}`}>
+                        {isChecked && <Check size={14} strokeWidth={4} className="text-white" />}
+                      </div>
+                      <span className={`text-[15px] font-medium transition-colors ${isChecked ? 'text-purple-300' : 'text-gray-300 group-hover:text-white'}`}>{typeObj.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           <div className="bg-[#1a1235] rounded-lg border border-white/5 overflow-hidden shadow-lg">
             <button 
               onClick={() => setIsExteriorOpen(!isExteriorOpen)}
@@ -354,8 +402,17 @@ const BuyPage: React.FC = () => {
                   onClick={() => handleCardClick(skin)} 
                   className="group relative bg-[#1c1236] rounded-xl border border-transparent hover:border-purple-500/30 hover:bg-[#231744] hover:shadow-[0_0_20px_rgba(107,33,168,0.2)] transition-all duration-300 p-5 cursor-pointer flex flex-col h-[380px] overflow-hidden"
                 >
-                  <div className="absolute top-4 right-4 z-20 text-gray-400 hover:text-white transition-colors">
-                    {skin.isStatTrak && <Star size={20} className="text-yellow-500" />}
+                  <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-1">
+                    {skin.isStatTrak && (
+                      <span className="bg-[#cf6a32]/20 border border-[#cf6a32]/50 text-[#cf6a32] text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded shadow">
+                        StatTrak™
+                      </span>
+                    )}
+                    {skin.isSouvenir && (
+                      <span className="bg-[#ffd700]/20 border border-[#ffd700]/50 text-[#ffd700] text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded shadow">
+                        Souvenir
+                      </span>
+                    )}
                   </div>
                   
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden">
@@ -371,13 +428,24 @@ const BuyPage: React.FC = () => {
                   
                   <div className="flex flex-col flex-grow z-10">
                     <h3 className="text-lg font-bold text-white mb-2 truncate uppercase tracking-tight">{skin.name}</h3>
-                    <p className="text-[11px] font-bold tracking-widest text-[#00e5ff] uppercase mb-4">
+                    <p className={`text-[11px] font-bold tracking-widest uppercase mb-4 ${
+                      skin.isStatTrak ? 'text-[#cf6a32]' : skin.isSouvenir ? 'text-[#ffd700]' : 'text-[#00e5ff]'
+                    }`}>
+                      {skin.isStatTrak ? 'STATTRAK™ • ' : skin.isSouvenir ? 'SOUVENIR • ' : ''}
                       {skin.wearTier ? skin.wearTier : (skin.weaponType || 'Standard Item')}
                     </p>
 
                     <div className="mt-auto">
                       <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">{skin.stock} ĐANG BÁN TỪ</p>
-                      <p className="text-3xl font-bold text-[#00e5ff]">${skin.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-3xl font-bold text-[#00e5ff]">${skin.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                        {skin.cheapestSellerName && (
+                          <div className="flex items-center gap-1.5 bg-black/40 border border-white/5 px-2.5 py-1 rounded-md max-w-[120px]" title={`Người bán rẻ nhất: ${skin.cheapestSellerName}`}>
+                            <img src={skin.cheapestSellerAvatar || 'https://via.placeholder.com/20'} className="w-4 h-4 rounded-full border border-white/10 shrink-0 object-cover" alt="" />
+                            <span className="text-[10px] font-black uppercase tracking-wider text-gray-300 truncate">{skin.cheapestSellerName}</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
 
