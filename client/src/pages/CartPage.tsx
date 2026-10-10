@@ -3,7 +3,6 @@ import { API_BASE } from '../config/api';
 import React, { useState, useEffect } from 'react';
 
 import { useNavigate } from 'react-router-dom';
-import { ShoppingCart, Trash2, ArrowRight, ShieldCheck, Wallet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useApp } from '../context/AppContext';
 
@@ -86,7 +85,7 @@ const CartPage: React.FC = () => {
       <div className="max-w-[1200px] mx-auto px-8 py-10">
         
         <div className="mb-10 flex items-center gap-4">
-          <ShoppingCart size={32} className="text-[#00e5ff]" />
+          <span className="text-[#00e5ff] text-3xl">🛒</span>
           <h1 className="text-4xl font-black uppercase tracking-tight">Giỏ hàng của bạn</h1>
           <span className="bg-purple-600/20 text-purple-400 px-3 py-1 rounded-full text-sm font-bold border border-purple-500/30">
             {cartItems.length} món đồ
@@ -96,7 +95,7 @@ const CartPage: React.FC = () => {
         {cartItems.length === 0 ? (
           <div className="bg-[#1a1235] border border-white/5 rounded-2xl p-16 flex flex-col items-center justify-center text-center shadow-lg">
             <div className="w-24 h-24 bg-white/5 rounded-full flex items-center justify-center mb-6">
-              <ShoppingCart size={40} className="text-gray-500" />
+              <span className="text-gray-500 text-4xl">🛒</span>
             </div>
             <h2 className="text-2xl font-black text-white uppercase tracking-widest mb-3">Giỏ hàng trống</h2>
             <p className="text-gray-400 mb-8 max-w-md">Có vẻ như bạn chưa thêm món đồ nào vào giỏ. Hãy dạo quanh chợ để tìm những món đồ xịn sò nhé!</p>
@@ -132,10 +131,10 @@ const CartPage: React.FC = () => {
                     <p className="text-2xl font-black text-white">${item.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
                     <button 
                       onClick={() => handleRemoveItem(item.cartId)}
-                      className="w-10 h-10 bg-red-500/10 hover:bg-red-500 border border-red-500/20 hover:border-red-500 rounded-lg flex items-center justify-center text-red-500 hover:text-white transition-all"
+                      className="w-10 h-10 bg-red-500/10 hover:bg-red-500 border border-red-500/20 hover:border-red-500 rounded-lg flex items-center justify-center text-red-500 hover:text-white transition-all font-black text-lg"
                       title="Xóa khỏi giỏ hàng"
                     >
-                      <Trash2 size={18} />
+                      ✕
                     </button>
                   </div>
                 </div>
@@ -146,7 +145,7 @@ const CartPage: React.FC = () => {
             <aside className="bg-[#1a1235] rounded-2xl border border-white/5 shadow-2xl overflow-hidden sticky top-[100px]">
               <div className="p-6 border-b border-white/5 bg-[#201545]">
                 <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
-                  <Wallet className="text-[#00e5ff]" size={24} /> Tóm tắt đơn hàng
+                  <span className="text-[#00e5ff] text-2xl">👛</span> Tóm tắt đơn hàng
                 </h2>
               </div>
 
@@ -182,12 +181,12 @@ const CartPage: React.FC = () => {
                       Đang xử lý...
                     </>
                   ) : (
-                    <>Thanh toán <ArrowRight size={20} strokeWidth={3} /></>
+                    <>Thanh toán <span className="text-xl">→</span></>
                   )}
                 </button>
                 
                 <div className="mt-5 flex items-center justify-center gap-2 text-[10px] font-bold text-gray-500 uppercase tracking-widest">
-                  <ShieldCheck size={14} className="text-green-500"/>
+                  <span className="text-green-500 text-sm font-black">✓</span>
                   <span>Đảm bảo giao hàng an toàn</span>
                 </div>
               </div>

@@ -2,7 +2,6 @@ import { API_BASE } from '../config/api';
 // src/pages/ProfilePage.tsx
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { User, Shield, CheckCircle2, Clock, HelpCircle, LogOut, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useApp } from '../context/AppContext';
 
@@ -110,13 +109,13 @@ const ProfilePage: React.FC = () => {
               onClick={() => setActiveTab('profile')} 
               className={`pb-4 flex items-center gap-2 transition-all ${activeTab === 'profile' ? 'text-white border-b-2 border-white' : 'hover:text-gray-200'}`}
             >
-              <User size={16} /> Hồ sơ
+              <span className="text-lg">👤</span> Hồ sơ
             </button>
             <button 
               onClick={() => setActiveTab('security')} 
               className={`pb-4 flex items-center gap-2 transition-all ${activeTab === 'security' ? 'text-white border-b-2 border-white' : 'hover:text-gray-200'}`}
             >
-              <Shield size={16} /> Bảo mật
+              <span className="text-lg">🛡️</span> Bảo mật
             </button>
           </div>
         </div>
@@ -138,7 +137,7 @@ const ProfilePage: React.FC = () => {
                   <div className="absolute left-0 top-0 w-1.5 h-full bg-purple-500"></div>
                   <div className="pl-2">
                     <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest flex items-center gap-2 mb-1">
-                      <Shield size={16} /> Quyền hạn quản trị
+                      <span className="text-lg">🛡️</span> Quyền hạn quản trị
                     </h3>
                     <p className="text-xs text-gray-300">
                       Tài khoản của bạn đã được cấp quyền quản trị viên của Skinland.
@@ -195,7 +194,7 @@ const ProfilePage: React.FC = () => {
                 <div className="flex items-center gap-6 px-4 pb-4 sm:pb-0">
                   {user?.is_email_verified ? (
                     <div className="flex items-center gap-1.5 text-[#2ecc71] font-bold text-xs uppercase tracking-widest">
-                      <CheckCircle2 size={16} /> Đã xác minh
+                      <span className="font-black text-lg">✓</span> Đã xác minh
                     </div>
                   ) : (
                     <button onClick={handleSendOtp} disabled={isWaitingOtp} className="bg-[#6b21a8] hover:bg-[#7e22ce] disabled:bg-gray-700 disabled:text-gray-400 text-white px-8 py-3 rounded-md font-bold text-xs tracking-widest uppercase transition-colors shadow-lg shadow-purple-500/20">
@@ -235,13 +234,13 @@ const ProfilePage: React.FC = () => {
                         {user?.kyc_status || 'CHƯA XÁC MINH'}
                       </p>
                     </div>
-                    <span title="Xác minh danh tính"><HelpCircle size={14} className="text-gray-500 cursor-pointer hover:text-gray-300 mt-3" /></span>
+                    <span title="Xác minh danh tính" className="text-gray-500 cursor-help hover:text-gray-300 mt-3 font-black text-[12px] inline-flex items-center justify-center border border-gray-500 hover:border-gray-300 rounded-full w-4 h-4 transition-colors">?</span>
                   </div>
                   
                    {/* Status Indicator */}
-                   {user?.kyc_status === 'verified' && <div className="flex items-center gap-1.5 text-[#2ecc71] font-bold text-xs uppercase tracking-widest"><CheckCircle2 size={16} /> Đã duyệt</div>}
-                   {user?.kyc_status === 'pending' && <div className="flex items-center gap-1.5 text-yellow-500 font-bold text-xs uppercase tracking-widest"><Clock size={16} /> Đang chờ duyệt</div>}
-                   {(user?.kyc_status === 'unverified' || user?.kyc_status === 'rejected' || !user?.kyc_status) && <div className="flex items-center gap-1.5 text-red-500 font-bold text-xs uppercase tracking-widest"><AlertTriangle size={16} /> Cần hành động</div>}
+                   {user?.kyc_status === 'verified' && <div className="flex items-center gap-1.5 text-[#2ecc71] font-bold text-xs uppercase tracking-widest"><span className="font-black text-lg">✓</span> Đã duyệt</div>}
+                   {user?.kyc_status === 'pending' && <div className="flex items-center gap-1.5 text-yellow-500 font-bold text-xs uppercase tracking-widest"><span className="font-black text-lg">⏱</span> Đang chờ duyệt</div>}
+                   {(user?.kyc_status === 'unverified' || user?.kyc_status === 'rejected' || !user?.kyc_status) && <div className="flex items-center gap-1.5 text-red-500 font-bold text-xs uppercase tracking-widest"><span className="font-black text-lg">⚠</span> Cần hành động</div>}
                  </div>
  
                  {/* Form Upload KYC (Mặt trước + Mặt sau) */}
@@ -307,7 +306,7 @@ const ProfilePage: React.FC = () => {
         {activeTab === 'security' && (
           <div className="bg-[#1a1235] rounded-xl border border-white/5 shadow-2xl p-8 animate-in fade-in slide-in-from-bottom-4 duration-300">
             <h2 className="text-xl font-[900] mb-6 flex items-center gap-2">
-              <Shield className="text-purple-500" /> Bảo mật & Phiên đăng nhập
+              <span className="text-purple-500 text-2xl">🛡️</span> Bảo mật & Phiên đăng nhập
             </h2>
 
             <div className="space-y-6">
@@ -318,7 +317,7 @@ const ProfilePage: React.FC = () => {
                 
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center gap-2 mb-2">
-                    <AlertTriangle size={18} className="text-red-500" /> Đăng xuất mọi thiết bị
+                    <span className="text-red-500 font-black text-xl">⚠</span> Đăng xuất mọi thiết bị
                   </h3>
                   <p className="text-sm text-gray-400 leading-relaxed max-w-xl">
                     Thao tác này sẽ ngay lập tức thu hồi toàn bộ phiên đăng nhập trên mọi trình duyệt và thiết bị. Bạn sẽ cần phải đăng nhập lại bằng tài khoản Steam của mình. Hãy sử dụng tính năng này nếu bạn nghi ngờ có truy cập trái phép.
@@ -329,7 +328,7 @@ const ProfilePage: React.FC = () => {
                   onClick={handleSignOutAll}
                   className="shrink-0 flex items-center justify-center gap-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30 hover:border-red-500 px-6 py-3 rounded-lg font-black text-xs tracking-widest uppercase transition-all shadow-[0_0_20px_rgba(239,68,68,0.1)] active:scale-95"
                 >
-                  <LogOut size={16} strokeWidth={3} /> Thu hồi phiên
+                  <span className="font-black text-lg">↪</span> Thu hồi phiên
                 </button>
               </div>
 

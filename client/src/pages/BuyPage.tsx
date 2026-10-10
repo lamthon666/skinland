@@ -1,9 +1,8 @@
 import { API_BASE } from '../config/api';
 // src/pages/BuyPage.tsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 import { useNavigate } from 'react-router-dom';
-import { Search, ChevronDown, ChevronUp, Check, SlidersHorizontal, X, RotateCcw, TrendingUp, TrendingDown, Flame } from 'lucide-react';
 import { Pagination, ConfigProvider, theme } from 'antd';
 
 const WEAPON_CATEGORIES = [
@@ -41,9 +40,9 @@ const QUICK_PRICES = [
 ];
 
 const SORT_OPTIONS = [
-  { label: 'Giá: Thấp → Cao', value: 'price_asc', icon: TrendingUp },
-  { label: 'Giá: Cao → Thấp', value: 'price_desc', icon: TrendingDown },
-  { label: 'Mới niêm yết nhất', value: 'newest', icon: Flame },
+  { label: 'Giá: Thấp → Cao', value: 'price_asc', symbol: '↑' },
+  { label: 'Giá: Cao → Thấp', value: 'price_desc', symbol: '↓' },
+  { label: 'Mới niêm yết nhất', value: 'newest', symbol: '🔥' },
 ];
 
 const ITEMS_PER_PAGE = 24;
@@ -54,29 +53,57 @@ const BuyPage: React.FC = () => {
   const [marketItems, setMarketItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Helper function to read from sessionStorage
+  const initFromStorage = (key: string, defaultVal: any) => {
+    try {
+      const saved = sessionStorage.getItem(key);
+      return saved ? JSON.parse(saved) : defaultVal;
+    } catch {
+      return defaultVal;
+    }
+  };
+
   // Filter States
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedExteriors, setSelectedExteriors] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>(() => initFromStorage('bp_searchQuery', ''));
+  const [selectedExteriors, setSelectedExteriors] = useState<string[]>(() => initFromStorage('bp_selectedExteriors', []));
   const [isExteriorOpen, setIsExteriorOpen] = useState(true);
-  const [selectedSpecialTypes, setSelectedSpecialTypes] = useState<string[]>([]);
+  const [selectedSpecialTypes, setSelectedSpecialTypes] = useState<string[]>(() => initFromStorage('bp_selectedSpecialTypes', []));
   const [isTypeOpen, setIsTypeOpen] = useState(true);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [selectedSubWeapons, setSelectedSubWeapons] = useState<string[]>([]);
-  const [minPrice, setMinPrice] = useState<number | ''>('');
-  const [maxPrice, setMaxPrice] = useState<number | ''>('');
+  const [selectedSubWeapons, setSelectedSubWeapons] = useState<string[]>(() => initFromStorage('bp_selectedSubWeapons', []));
+  const [minPrice, setMinPrice] = useState<number | ''>(() => initFromStorage('bp_minPrice', ''));
+  const [maxPrice, setMaxPrice] = useState<number | ''>(() => initFromStorage('bp_maxPrice', ''));
   const [isPriceOpen, setIsPriceOpen] = useState(true);
-  const [sortOrder, setSortOrder] = useState<string>('price_asc');
+  const [sortOrder, setSortOrder] = useState<string>(() => initFromStorage('bp_sortOrder', 'price_asc'));
   const [isSortOpen, setIsSortOpen] = useState(false);
   const [isWeaponOpen, setIsWeaponOpen] = useState(true);
   const [activeWeaponCategory, setActiveWeaponCategory] = useState<string | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState<number>(() => initFromStorage('bp_currentPage', 1));
 
-  // Reset to page 1 on filter change
+  // Reset to page 1 on filter change, but skip the first render
+  const isFirstRender = useRef(true);
   useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
     setCurrentPage(1);
   }, [searchQuery, selectedExteriors, selectedSpecialTypes, selectedSubWeapons, minPrice, maxPrice, sortOrder]);
+
+  // Save state to sessionStorage whenever it changes
+  useEffect(() => {
+    sessionStorage.setItem('bp_searchQuery', JSON.stringify(searchQuery));
+    sessionStorage.setItem('bp_selectedExteriors', JSON.stringify(selectedExteriors));
+    sessionStorage.setItem('bp_selectedSpecialTypes', JSON.stringify(selectedSpecialTypes));
+    sessionStorage.setItem('bp_selectedSubWeapons', JSON.stringify(selectedSubWeapons));
+    sessionStorage.setItem('bp_minPrice', JSON.stringify(minPrice));
+    sessionStorage.setItem('bp_maxPrice', JSON.stringify(maxPrice));
+    sessionStorage.setItem('bp_sortOrder', JSON.stringify(sortOrder));
+    sessionStorage.setItem('bp_currentPage', JSON.stringify(currentPage));
+  }, [searchQuery, selectedExteriors, selectedSpecialTypes, selectedSubWeapons, minPrice, maxPrice, sortOrder, currentPage]);
+
 
   const fetchMarketData = () => {
     fetch(`${API_BASE}/api/market`)
@@ -217,6 +244,7 @@ const BuyPage: React.FC = () => {
   };
 
   const currentSortLabel = SORT_OPTIONS.find(s => s.value === sortOrder)?.label || 'Sắp xếp';
+  const currentSortSymbol = SORT_OPTIONS.find(s => s.value === sortOrder)?.symbol || '';
 
   if (loading) {
     return (
@@ -241,14 +269,14 @@ const BuyPage: React.FC = () => {
           <button
             onClick={() => setIsSidebarOpen(v => !v)}
             title={isSidebarOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
-            className="hidden lg:flex items-center justify-center w-11 h-11 bg-[#1a1235] border border-white/10 rounded-lg hover:bg-[#221844] hover:border-purple-500/40 transition-all flex-shrink-0"
+            className="hidden lg:flex items-center justify-center w-11 h-11 bg-[#1a1235] border border-white/10 rounded-lg hover:bg-[#221844] hover:border-purple-500/40 transition-all flex-shrink-0 text-[11px] font-black text-gray-400 uppercase tracking-widest"
           >
-            <SlidersHorizontal size={18} className="text-gray-400" />
+            ☰
           </button>
 
           {/* Search */}
           <div className="flex-grow bg-[#1a1235] border border-white/10 rounded-lg flex items-center px-4 py-3 focus-within:border-purple-500/60 focus-within:shadow-[0_0_0_2px_rgba(107,33,168,0.2)] transition-all">
-            <Search size={18} className="text-gray-500 mr-3 flex-shrink-0" />
+            <span className="text-gray-500 mr-3 flex-shrink-0 text-sm">🔍</span>
             <input
               type="text"
               placeholder="Tìm kiếm theo tên skin, agent, sticker..."
@@ -257,8 +285,8 @@ const BuyPage: React.FC = () => {
               className="bg-transparent border-none outline-none text-[15px] font-medium text-white w-full placeholder:text-gray-600"
             />
             {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="text-gray-500 hover:text-white transition-colors ml-2">
-                <X size={16} />
+              <button onClick={() => setSearchQuery('')} className="text-gray-500 hover:text-white transition-colors ml-2 text-lg font-bold leading-none">
+                ✕
               </button>
             )}
           </div>
@@ -269,14 +297,13 @@ const BuyPage: React.FC = () => {
               onClick={() => setIsSortOpen(v => !v)}
               className="bg-[#1a1235] border border-white/10 hover:bg-[#221844] hover:border-purple-500/40 rounded-lg px-4 py-3 flex items-center gap-2 w-[200px] transition-all"
             >
-              <SlidersHorizontal size={16} className="text-purple-400 flex-shrink-0" />
+              <span className="text-purple-400 flex-shrink-0">{currentSortSymbol}</span>
               <span className="text-[13px] font-bold text-white truncate flex-grow">{currentSortLabel}</span>
-              {isSortOpen ? <ChevronUp size={16} className="text-gray-400 flex-shrink-0" /> : <ChevronDown size={16} className="text-gray-400 flex-shrink-0" />}
+              <span className={`text-gray-400 flex-shrink-0 text-xs transition-transform ${isSortOpen ? 'rotate-180' : ''}`}>▼</span>
             </button>
             {isSortOpen && (
-              <div className="absolute top-[calc(100%+6px)] right-0 w-[220px] bg-[#1a1235] border border-purple-500/20 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden z-50">
+              <div className="absolute top-[calc(100%+6px)] right-0 w-[220px] bg-[#1a1235] border border-purple-500/20 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden z-50 animate-fadeInUp">
                 {SORT_OPTIONS.map((opt, i) => {
-                  const Icon = opt.icon;
                   const isActive = sortOrder === opt.value;
                   return (
                     <div
@@ -284,9 +311,9 @@ const BuyPage: React.FC = () => {
                       onClick={() => { setSortOrder(opt.value); setIsSortOpen(false); }}
                       className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${i > 0 ? 'border-t border-white/5' : ''} ${isActive ? 'bg-purple-900/30 text-purple-300' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}
                     >
-                      <Icon size={15} className={isActive ? 'text-purple-400' : 'text-gray-500'} />
+                      <span className={`text-sm ${isActive ? 'text-purple-400' : 'text-gray-500'}`}>{opt.symbol}</span>
                       <span className="text-[13px] font-bold">{opt.label}</span>
-                      {isActive && <Check size={14} className="text-purple-400 ml-auto" />}
+                      {isActive && <span className="text-purple-400 ml-auto font-bold">✓</span>}
                     </div>
                   );
                 })}
@@ -305,8 +332,8 @@ const BuyPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 bg-purple-900/40 border border-purple-500/30 text-purple-200 text-[12px] font-bold px-3 py-1 rounded-full hover:border-purple-500/60 transition-colors"
               >
                 {tag.label}
-                <button onClick={tag.onRemove} className="text-purple-400 hover:text-white transition-colors">
-                  <X size={12} />
+                <button onClick={tag.onRemove} className="text-purple-400 hover:text-white transition-colors font-bold">
+                  ✕
                 </button>
               </span>
             ))}
@@ -314,7 +341,6 @@ const BuyPage: React.FC = () => {
               onClick={clearAllFilters}
               className="inline-flex items-center gap-1.5 text-[12px] font-bold text-red-400 hover:text-red-300 transition-colors px-2 py-1 rounded-full hover:bg-red-500/10"
             >
-              <RotateCcw size={11} />
               Xóa tất cả
             </button>
           </div>
@@ -333,7 +359,7 @@ const BuyPage: React.FC = () => {
                   className="w-full flex items-center justify-between px-4 py-3.5 text-[11px] font-black tracking-[0.15em] uppercase text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
                 >
                   <span>Loại vũ khí</span>
-                  {isWeaponOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  <span className={`text-xs transition-transform ${isWeaponOpen ? 'rotate-180' : ''}`}>▼</span>
                 </button>
                 {isWeaponOpen && (
                   <div className="px-2 pb-2 space-y-0.5">
@@ -355,7 +381,7 @@ const BuyPage: React.FC = () => {
                             </div>
                             <div className="flex items-center gap-1.5">
                               <span className="text-[11px] text-gray-600 font-bold">{count}</span>
-                              <ChevronDown size={12} className={`transition-transform ${isActive ? 'rotate-180 text-purple-400' : 'text-gray-600'}`} />
+                              <span className={`text-[10px] transition-transform ${isActive ? 'rotate-180 text-purple-400' : 'text-gray-600'}`}>▼</span>
                             </div>
                           </button>
                           {isActive && cat.items.length > 0 && (
@@ -365,11 +391,11 @@ const BuyPage: React.FC = () => {
                                 className="w-full flex items-center justify-between px-3 py-2 border-b border-white/5 hover:bg-white/5 transition-colors"
                               >
                                 <span className="text-[11px] font-black text-[#00e5ff] uppercase tracking-wider">Chọn tất cả</span>
-                                <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${cat.items.every(i => selectedSubWeapons.includes(i)) ? 'border-[#00e5ff] bg-[#00e5ff]/20' : 'border-gray-600'}`}>
-                                  {cat.items.every(i => selectedSubWeapons.includes(i)) && <Check size={10} strokeWidth={3} className="text-[#00e5ff]" />}
+                                <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors text-[10px] font-black ${cat.items.every(i => selectedSubWeapons.includes(i)) ? 'border-[#00e5ff] bg-[#00e5ff]/20 text-[#00e5ff]' : 'border-gray-600'}`}>
+                                  {cat.items.every(i => selectedSubWeapons.includes(i)) && '✓'}
                                 </div>
                               </button>
-                              <div className="max-h-[200px] overflow-y-auto">
+                              <div className="max-h-[200px] overflow-y-auto custom-scrollbar">
                                 {cat.items.map(item => {
                                   const isChecked = selectedSubWeapons.includes(item);
                                   return (
@@ -379,8 +405,8 @@ const BuyPage: React.FC = () => {
                                       className={`flex items-center justify-between px-3 py-2 cursor-pointer transition-colors hover:bg-white/5 ${isChecked ? 'text-white' : 'text-gray-400'}`}
                                     >
                                       <span className="text-[12px] font-semibold">{item}</span>
-                                      <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors flex-shrink-0 ${isChecked ? 'border-purple-500 bg-purple-600' : 'border-gray-600'}`}>
-                                        {isChecked && <Check size={9} strokeWidth={3} className="text-white" />}
+                                      <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors flex-shrink-0 text-[9px] font-black ${isChecked ? 'border-purple-500 bg-purple-600 text-white' : 'border-gray-600'}`}>
+                                        {isChecked && '✓'}
                                       </div>
                                     </div>
                                   );
@@ -402,7 +428,7 @@ const BuyPage: React.FC = () => {
                   className="w-full flex items-center justify-between px-4 py-3.5 text-[11px] font-black tracking-[0.15em] uppercase text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
                 >
                   <span>Phân loại</span>
-                  {isTypeOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  <span className={`text-xs transition-transform ${isTypeOpen ? 'rotate-180' : ''}`}>▼</span>
                 </button>
                 {isTypeOpen && (
                   <div className="px-3 pb-3 space-y-1.5">
@@ -416,10 +442,10 @@ const BuyPage: React.FC = () => {
                           style={isChecked ? { borderColor: typeObj.color, backgroundColor: typeObj.bg } : {}}
                         >
                           <div
-                            className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all`}
-                            style={isChecked ? { borderColor: typeObj.color, backgroundColor: typeObj.bg } : { borderColor: '#4a3a77' }}
+                            className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all text-[11px] font-black`}
+                            style={isChecked ? { borderColor: typeObj.color, backgroundColor: typeObj.bg, color: typeObj.color } : { borderColor: '#4a3a77' }}
                           >
-                            {isChecked && <Check size={11} strokeWidth={3.5} style={{ color: typeObj.color }} />}
+                            {isChecked && '✓'}
                           </div>
                           <span className="text-[13px] font-bold" style={{ color: isChecked ? typeObj.color : '#9ca3af' }}>{typeObj.label}</span>
                         </div>
@@ -436,7 +462,7 @@ const BuyPage: React.FC = () => {
                   className="w-full flex items-center justify-between px-4 py-3.5 text-[11px] font-black tracking-[0.15em] uppercase text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
                 >
                   <span>Ngoại thất</span>
-                  {isExteriorOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  <span className={`text-xs transition-transform ${isExteriorOpen ? 'rotate-180' : ''}`}>▼</span>
                 </button>
                 {isExteriorOpen && (
                   <div className="px-3 pb-3 space-y-1">
@@ -449,10 +475,10 @@ const BuyPage: React.FC = () => {
                           className={`flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-all ${isChecked ? 'bg-white/5' : 'hover:bg-white/5'}`}
                         >
                           <div
-                            className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all`}
-                            style={isChecked ? { borderColor: ext.color, backgroundColor: `${ext.color}22` } : { borderColor: '#4a3a77' }}
+                            className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all text-[11px] font-black`}
+                            style={isChecked ? { borderColor: ext.color, backgroundColor: `${ext.color}22`, color: ext.color } : { borderColor: '#4a3a77' }}
                           >
-                            {isChecked && <Check size={11} strokeWidth={3.5} style={{ color: ext.color }} />}
+                            {isChecked && '✓'}
                           </div>
                           <span className="text-[13px] font-semibold text-gray-300 flex-grow">{ext.label}</span>
                           <span className="text-[10px] font-black px-1.5 py-0.5 rounded font-mono" style={{ color: ext.color, backgroundColor: `${ext.color}18` }}>{ext.abbr}</span>
@@ -470,7 +496,7 @@ const BuyPage: React.FC = () => {
                   className="w-full flex items-center justify-between px-4 py-3.5 text-[11px] font-black tracking-[0.15em] uppercase text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
                 >
                   <span>Giá (USD)</span>
-                  {isPriceOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  <span className={`text-xs transition-transform ${isPriceOpen ? 'rotate-180' : ''}`}>▼</span>
                 </button>
                 {isPriceOpen && (
                   <div className="px-3 pb-3 space-y-3">
@@ -523,7 +549,6 @@ const BuyPage: React.FC = () => {
                   onClick={clearAllFilters}
                   className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-red-500/20 text-red-400 hover:bg-red-500/10 hover:border-red-500/40 transition-all text-[12px] font-bold uppercase tracking-wider"
                 >
-                  <RotateCcw size={13} />
                   Xóa tất cả bộ lọc
                 </button>
               )}
@@ -546,21 +571,21 @@ const BuyPage: React.FC = () => {
                     ${activeCategory === category.name ? 'bg-[#150e2a] text-white border-x border-t border-purple-500/20 shadow-[0_-5px_20px_rgba(0,0,0,0.5)]' : 'hover:text-white hover:bg-white/5 rounded-b-lg'}`}
                   >
                     {category.name}
-                    <ChevronDown size={14} className={activeCategory === category.name ? 'text-purple-400' : 'text-gray-500'} />
+                    <span className={`text-[10px] transition-transform ${activeCategory === category.name ? 'rotate-180 text-purple-400' : 'text-gray-500'}`}>▼</span>
                   </button>
 
                   {activeCategory === category.name && category.items.length > 0 && (
-                    <div className="absolute top-full left-0 mt-1 w-[240px] bg-[#1a1235] border border-purple-500/20 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] overflow-hidden z-50">
+                    <div className="absolute top-full left-0 mt-1 w-[240px] bg-[#1a1235] border border-purple-500/20 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] overflow-hidden z-50 animate-fadeInUp">
                       <div
                         onClick={() => handleSelectAllInCategory(category.items)}
                         className="flex items-center justify-between px-4 py-3 border-b border-white/5 cursor-pointer hover:bg-white/5 transition-colors"
                       >
                         <span className="text-[12px] font-black text-[#00e5ff] uppercase tracking-wider">Chọn tất cả ({category.items.length})</span>
-                        <div className={`w-4 h-4 rounded border flex items-center justify-center ${category.items.every(i => selectedSubWeapons.includes(i)) ? 'border-[#00e5ff] bg-[#00e5ff]/20' : 'border-gray-600'}`}>
-                          {category.items.every(i => selectedSubWeapons.includes(i)) && <Check size={10} strokeWidth={3} className="text-[#00e5ff]" />}
+                        <div className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] font-black ${category.items.every(i => selectedSubWeapons.includes(i)) ? 'border-[#00e5ff] bg-[#00e5ff]/20 text-[#00e5ff]' : 'border-gray-600'}`}>
+                          {category.items.every(i => selectedSubWeapons.includes(i)) && '✓'}
                         </div>
                       </div>
-                      <div className="max-h-[300px] overflow-y-auto p-1.5 space-y-0.5">
+                      <div className="max-h-[300px] overflow-y-auto p-1.5 space-y-0.5 custom-scrollbar">
                         {category.items.map(item => {
                           const isChecked = selectedSubWeapons.includes(item);
                           return (
@@ -570,8 +595,8 @@ const BuyPage: React.FC = () => {
                               className={`flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer transition-colors ${isChecked ? 'bg-purple-900/30 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
                             >
                               <span className="text-[13px] font-semibold">{item}</span>
-                              <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${isChecked ? 'border-purple-500 bg-purple-600' : 'border-gray-600'}`}>
-                                {isChecked && <Check size={9} strokeWidth={3} className="text-white" />}
+                              <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 text-[9px] font-black ${isChecked ? 'border-purple-500 bg-purple-600 text-white' : 'border-gray-600'}`}>
+                                {isChecked && '✓'}
                               </div>
                             </div>
                           );
@@ -597,7 +622,7 @@ const BuyPage: React.FC = () => {
                   <div
                     key={`${skin.id}-${skin.wearTier || 'static'}-${index}`}
                     onClick={() => handleCardClick(skin)}
-                    className="group relative bg-[#1c1236] rounded-xl border border-transparent hover:border-purple-500/30 hover:bg-[#231744] hover:shadow-[0_0_25px_rgba(107,33,168,0.2)] transition-all duration-300 p-4 cursor-pointer flex flex-col overflow-hidden"
+                    className="group relative bg-[#1c1236] rounded-xl border border-transparent hover:border-purple-500/30 hover:bg-[#231744] card-hover-glow transition-all duration-300 p-4 cursor-pointer flex flex-col overflow-hidden"
                   >
                     {/* Badges */}
                     <div className="absolute top-3 right-3 z-20 flex flex-col items-end gap-1">

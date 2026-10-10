@@ -2,7 +2,6 @@ import { API_BASE } from '../config/api';
 // src/pages/HistoryPage.tsx
 import React, { useState, useEffect } from 'react';
 
-import { History, ArrowUpRight, PlusCircle, Calendar, Tag, ChevronLeft, ChevronRight, ShieldAlert, ExternalLink, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useApp } from '../context/AppContext';
 
@@ -74,7 +73,7 @@ const HistoryPage: React.FC = () => {
         <div className="mb-10 flex flex-col md:flex-row items-start md:items-center justify-between border-b border-white/10 pb-6 gap-6">
           <div className="flex items-center gap-4">
             <div className="p-4 bg-purple-600/20 rounded-2xl border border-purple-500/30">
-              <History size={36} className="text-purple-400" />
+              <span className="text-purple-400 text-2xl font-black">⟳</span>
             </div>
             <div>
               <h1 className="text-4xl font-black uppercase tracking-tight">Hoạt động</h1>
@@ -116,7 +115,7 @@ const HistoryPage: React.FC = () => {
                               ? 'text-red-400 bg-red-400/10 border-red-400/20' 
                               : 'text-[#00e5ff] bg-[#00e5ff]/10 border-[#00e5ff]/20'
                           }`}>
-                            {isDeduction ? <ArrowUpRight size={16} strokeWidth={3} /> : <PlusCircle size={16} strokeWidth={3} />}
+                            <span className="font-black text-sm">{isDeduction ? '↗' : '+'}</span>
                             <span className="font-black text-[11px] tracking-widest uppercase">
                               {tx.type.replace('_', ' ')}
                             </span>
@@ -124,17 +123,11 @@ const HistoryPage: React.FC = () => {
                         </td>
 
                         <td className="p-5 font-bold text-[14px] text-gray-200">
-                          <div className="flex items-center gap-3">
-                            <Tag size={16} className="text-gray-500 group-hover:text-purple-400 transition-colors" />
-                            {tx.item_name}
-                          </div>
+                          {tx.item_name}
                         </td>
 
                         <td className="p-5 text-gray-500 font-bold text-[13px] whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            <Calendar size={14} />
-                            {formatDate(tx.created_at)}
-                          </div>
+                          {formatDate(tx.created_at)}
                         </td>
 
                         <td className="p-5 text-right pr-8">
@@ -155,9 +148,9 @@ const HistoryPage: React.FC = () => {
                 <button 
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage(prev => prev - 1)}
-                  className="p-2 rounded-xl bg-white/5 hover:bg-purple-500/20 disabled:opacity-10 disabled:cursor-not-allowed transition-all border border-white/10"
+                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-purple-500/20 disabled:opacity-10 disabled:cursor-not-allowed transition-all border border-white/10 font-black text-purple-400 text-sm"
                 >
-                  <ChevronLeft size={24} className="text-purple-400" />
+                  ← Trước
                 </button>
                 
                 <div className="flex flex-col items-center">
@@ -170,15 +163,15 @@ const HistoryPage: React.FC = () => {
                 <button 
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage(prev => prev + 1)}
-                  className="p-2 rounded-xl bg-white/5 hover:bg-purple-500/20 disabled:opacity-10 disabled:cursor-not-allowed transition-all border border-white/10"
+                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-purple-500/20 disabled:opacity-10 disabled:cursor-not-allowed transition-all border border-white/10 font-black text-purple-400 text-sm"
                 >
-                  <ChevronRight size={24} className="text-purple-400" />
+                  Sau →
                 </button>
               </div>
             </div>
           ) : (
             <div className="py-24 text-center flex flex-col items-center justify-center opacity-50">
-              <History size={64} className="text-gray-600 mb-4" />
+              <span className="text-5xl mb-4">📋</span>
               <p className="text-sm font-black uppercase tracking-[0.3em] text-gray-500">Không có giao dịch nào</p>
             </div>
           )}
@@ -219,8 +212,8 @@ const HistoryPage: React.FC = () => {
                               <div className="flex items-center gap-2">
                                 <span className="text-sm font-bold text-purple-400">{isSeller ? trade.buyer_name : trade.seller_name}</span>
                                 {isSeller && trade.buyer_trade_url && (
-                                  <button onClick={() => window.open(trade.buyer_trade_url, '_blank')} className="p-1.5 bg-white/5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors" title="Mở Steam Trade">
-                                    <ExternalLink size={14} />
+                                  <button onClick={() => window.open(trade.buyer_trade_url, '_blank')} className="text-[10px] font-black text-gray-400 hover:text-white px-2 py-1 bg-white/5 rounded hover:bg-white/10 transition-colors uppercase tracking-wider" title="Mở Steam Trade">
+                                    Trade →
                                   </button>
                                 )}
                               </div>
@@ -244,8 +237,8 @@ const HistoryPage: React.FC = () => {
                                 <button onClick={() => handleP2PAction(trade.id, 'received')} className="bg-green-500 text-black px-4 py-2 rounded-lg text-[10px] font-black uppercase">Đã nhận đồ</button>
                               )}
                               {(trade.status === 'pending_seller' || trade.status === 'pending_buyer') && (
-                                <button onClick={() => handleP2PAction(trade.id, 'dispute')} className="bg-white/5 hover:bg-red-500/20 text-gray-400 hover:text-red-500 p-2 rounded-lg transition-colors" title="Khiếu nại (Dispute)">
-                                  <ShieldAlert size={18} />
+                                <button onClick={() => handleP2PAction(trade.id, 'dispute')} className="bg-white/5 hover:bg-red-500/20 text-gray-400 hover:text-red-500 px-3 py-2 rounded-lg transition-colors text-[10px] font-black uppercase tracking-wider" title="Khiếu nại (Dispute)">
+                                  ⚠ Dispute
                                 </button>
                               )}
                             </td>
@@ -257,7 +250,7 @@ const HistoryPage: React.FC = () => {
                 </div>
               ) : (
                 <div className="py-24 text-center flex flex-col items-center justify-center opacity-50">
-                  <Zap size={64} className="text-gray-600 mb-4" />
+                  <span className="text-5xl mb-4">⚡</span>
                   <p className="text-sm font-black uppercase tracking-[0.3em] text-gray-500">Chưa có giao dịch P2P</p>
                 </div>
               )}

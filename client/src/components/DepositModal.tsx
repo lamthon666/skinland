@@ -2,7 +2,7 @@ import { API_BASE } from '../config/api';
 // src/components/DepositModal.tsx
 import React, { useState, useEffect } from 'react';
 
-import { X, CreditCard, Bitcoin, Wallet, Building, ArrowRight, CheckCircle, ChevronLeft, Upload, Loader2, QrCode } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 
 interface DepositModalProps {
   isOpen: boolean;
@@ -10,6 +10,7 @@ interface DepositModalProps {
 }
 
 const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
+  const { user } = useApp();
   const [method, setMethod] = useState<'card' | 'crypto' | 'paypal' | 'bank'>('bank');
   const [amount, setAmount] = useState<string>('');
   const [step, setStep] = useState<'input' | 'bank_instruction' | 'crypto_instruction' | 'success'>('input');
@@ -41,12 +42,20 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    const handleDepositSuccess = () => {
+      setStep('success');
+    };
+    window.addEventListener('deposit-success', handleDepositSuccess);
+    return () => window.removeEventListener('deposit-success', handleDepositSuccess);
+  }, []);
+
   const WALLET_ADDRESS = "TGurT2AXmUnyYExePUEZu9bR66cQBaYc76";
   
   const BANK_DETAILS = {
-    bankId: "vietcombank", 
-    bank: "Vietcombank",
-    number: "1037169150",
+    bankId: "MB", 
+    bank: "MB Bank",
+    number: "0374930208",
     name: "TRUONG PHUC LAM"
   };
 
@@ -56,12 +65,12 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
 
   const handlePayClick = () => {
     if (Number(amount) > 0) {
-      const randomCode = 'SKL' + Math.floor(100000 + Math.random() * 900000);
-      setMemoCode(randomCode);
-
       if (method === 'crypto') {
+        const randomCode = 'SKL' + Math.floor(100000 + Math.random() * 900000);
+        setMemoCode(randomCode);
         setStep('crypto_instruction');
       } else {
+        setMemoCode(`SKINLAND NAP ${user?.id}`);
         setStep('bank_instruction');
       }
     }
@@ -159,7 +168,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
   const vndAmountRaw = amount ? Number(amount) * exchangeRate : 0;
   const formattedVnd = new Intl.NumberFormat('vi-VN').format(vndAmountRaw);
 
-  const vietQrUrl = `https://img.vietqr.io/image/${BANK_DETAILS.bankId}-${BANK_DETAILS.number}-compact2.png?amount=${vndAmountRaw}&addInfo=${memoCode}&accountName=${encodeURIComponent(BANK_DETAILS.name)}`;
+  const vietQrUrl = `https://img.vietqr.io/image/${BANK_DETAILS.bankId}-${BANK_DETAILS.number}-compact2.png?amount=${Math.round(vndAmountRaw)}&addInfo=${encodeURIComponent(memoCode)}&accountName=${encodeURIComponent(BANK_DETAILS.name)}`;
 
   const UploadSection = () => (
     <div className="mt-6 space-y-4">
@@ -175,13 +184,13 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
         />
         {proofFile ? (
           <div className="flex flex-col items-center gap-2">
-            <div className="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center mb-1"><CheckCircle className="text-green-500" size={24} /></div>
+            <div className="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center mb-1 text-green-500 text-2xl font-black">✓</div>
             <p className="text-sm font-bold text-white truncate max-w-[200px]">{proofFile.name}</p>
             <p className="text-[10px] text-green-400 font-black uppercase tracking-widest">Đã chọn hóa đơn • Nhấn để đổi</p>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2">
-            <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mb-1"><Upload className="text-gray-400" size={24} /></div>
+            <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mb-1 text-gray-400 text-xl font-bold">↑</div>
             <p className="text-sm font-bold text-gray-300">Tải lên Hóa đơn chuyển khoản</p>
             <p className="text-[10px] text-gray-500 font-black uppercase tracking-widest">JPG, PNG hoặc PDF (Tối đa 5MB)</p>
           </div>
@@ -194,10 +203,17 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
         className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all
           ${!proofFile ? 'bg-[#1a1235] text-gray-600 cursor-not-allowed border border-white/5' : 'bg-[#2eec71] text-black hover:bg-[#25c45e] shadow-[0_0_20px_rgba(46,236,113,0.3)] active:scale-95'}`}
       >
-        {isSubmitting ? <><Loader2 className="animate-spin" size={18} /> Đang tải lên...</> : 'Gửi Bằng chứng'}
+        {isSubmitting ? <><span className="inline-block w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></span> Đang tải lên...</> : 'Gửi Bằng chứng'}
       </button>
     </div>
   );
+
+  const METHODS = [
+    { id: 'crypto' as const, label: 'Tiền ảo', symbol: '₿', activeColor: 'text-yellow-500' },
+    { id: 'bank' as const, label: 'Ngân hàng', symbol: '🏦', activeColor: 'text-green-500' },
+    { id: 'card' as const, label: 'Thẻ', symbol: '💳', activeColor: 'text-[#00e5ff]' },
+    { id: 'paypal' as const, label: 'Ví điện tử', symbol: '👛', activeColor: 'text-[#00e5ff]' },
+  ];
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-in fade-in duration-200">
@@ -209,28 +225,23 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
           <div className="overflow-y-auto custom-scrollbar">
             <div className="flex justify-between items-center p-6 border-b border-white/5 sticky top-0 bg-[#130d26] z-10">
               <h2 className="text-2xl font-[900] text-white uppercase tracking-tighter">Nạp tiền</h2>
-              <button onClick={resetAndClose} className="text-gray-400 hover:text-white transition-colors"><X size={24} strokeWidth={3} /></button>
+              <button onClick={resetAndClose} className="text-gray-400 hover:text-white transition-colors text-2xl font-bold leading-none">✕</button>
             </div>
 
             <div className="p-6 space-y-8">
               <div>
                 <p className="text-[11px] font-black text-gray-500 uppercase tracking-widest mb-3">Phương thức thanh toán</p>
                 <div className="grid grid-cols-4 gap-3">
-                  {[
-                    { id: 'crypto', icon: Bitcoin, label: 'Tiền ảo' },
-                    { id: 'bank', icon: Building, label: 'Ngân hàng' },
-                    { id: 'card', icon: CreditCard, label: 'Thẻ' },
-                    { id: 'paypal', icon: Wallet, label: 'Ví điện tử' }
-                  ].map((m) => (
+                  {METHODS.map((m) => (
                     <button
                       key={m.id}
-                      onClick={() => setMethod(m.id as any)}
+                      onClick={() => setMethod(m.id)}
                       className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl border-2 transition-all duration-300
                         ${method === m.id 
                           ? 'border-purple-500 bg-purple-500/10 shadow-[0_0_15px_rgba(168,85,247,0.3)] text-white' 
                           : 'border-white/5 bg-[#1a1235] text-gray-500 hover:border-white/20 hover:text-gray-300'}`}
                     >
-                      <m.icon size={24} className={method === m.id ? (m.id === 'crypto' ? 'text-yellow-500' : (m.id === 'bank' ? 'text-green-500' : 'text-[#00e5ff]')) : ''} />
+                      <span className={`text-2xl ${method === m.id ? m.activeColor : ''}`}>{m.symbol}</span>
                       <span className="text-[9px] font-black uppercase tracking-wider">{m.label}</span>
                     </button>
                   ))}
@@ -277,7 +288,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                 className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all
                   ${!amount || Number(amount) <= 0 ? 'bg-[#1a1235] text-gray-600 cursor-not-allowed border border-white/5' : 'bg-white text-black hover:bg-gray-200 shadow-[0_0_20px_rgba(255,255,255,0.3)] active:scale-95'}`}
               >
-                Tiếp tục ${amount || '0'} <ArrowRight size={18} strokeWidth={3} />
+                Tiếp tục ${amount || '0'} <span className="text-lg">→</span>
               </button>
             </div>
           </div>
@@ -287,12 +298,12 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
         {step === 'crypto_instruction' && (
           <div className="text-gray-200 flex flex-col h-full overflow-hidden">
             <div className="flex justify-between items-center p-5 border-b border-white/5 shrink-0 bg-[#1b1928]">
-              <button onClick={() => setStep('input')} className="flex items-center gap-2 text-gray-400 hover:text-white font-bold tracking-widest text-sm transition-colors"><ChevronLeft size={20} /> QUAY LẠI</button>
+              <button onClick={() => setStep('input')} className="flex items-center gap-2 text-gray-400 hover:text-white font-bold tracking-widest text-sm transition-colors">← QUAY LẠI</button>
               <div className="flex items-center gap-3">
                 <div className="w-7 h-7 bg-[#26a17b] rounded-full flex items-center justify-center text-white font-black text-xs relative">T<div className="absolute -bottom-1 -right-1 bg-red-500 w-3.5 h-3.5 rounded-full border border-[#1b1928] flex items-center justify-center"><span className="text-[7px] text-white">♦</span></div></div>
                 <h2 className="text-lg font-black tracking-widest uppercase">USDT - TRC-20</h2>
               </div>
-              <button onClick={resetAndClose} className="text-gray-400 hover:text-white transition-colors"><X size={24} strokeWidth={3} /></button>
+              <button onClick={resetAndClose} className="text-gray-400 hover:text-white transition-colors text-2xl font-bold leading-none">✕</button>
             </div>
 
             <div className="p-6 lg:p-8 space-y-6 overflow-y-auto custom-scrollbar">
@@ -300,7 +311,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                 <p className="text-sm font-medium text-gray-300 mb-2">Số tiền nạp</p>
                 <div className="flex items-center gap-3">
                   <div className="flex-1 bg-[#12101a] py-4 px-6 rounded-xl border border-white/5 text-center"><span className="text-3xl font-black text-[#2eec71]">${amount}</span></div>
-                  <div className="bg-[#242136] rounded-full p-1 border border-white/5"><ChevronLeft className="rotate-180 text-gray-500" size={16} /></div>
+                  <div className="bg-[#242136] rounded-full p-1 border border-white/5"><span className="text-gray-500 text-sm font-bold">→</span></div>
                   <div className="flex-1 bg-[#12101a] py-4 px-6 rounded-xl border border-white/5 flex items-center justify-center gap-2">
                     <div className="w-6 h-6 bg-[#26a17b] rounded-full flex items-center justify-center text-white font-black text-xs">T</div>
                     <span className="text-3xl font-black text-[#2eec71]">≈{cryptoAmount}</span>
@@ -343,14 +354,14 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
           <div className="flex flex-col h-full overflow-hidden text-gray-200">
             <div className="flex justify-between items-center p-5 border-b border-white/5 shrink-0 bg-[#1b1928]">
               <button onClick={() => setStep('input')} className="flex items-center gap-2 text-gray-400 hover:text-white font-bold tracking-widest text-sm transition-colors">
-                <ChevronLeft size={20} /> QUAY LẠI
+                ← QUAY LẠI
               </button>
               <div className="flex items-center gap-3">
-                <div className="w-7 h-7 bg-blue-500 rounded-full flex items-center justify-center text-white font-black text-xs"><Building size={14}/></div>
+                <div className="w-7 h-7 bg-blue-500 rounded-full flex items-center justify-center text-white font-black text-[10px] uppercase">VN</div>
                 <h2 className="text-lg font-black tracking-widest uppercase">VN Bank Transfer</h2>
               </div>
-              <button onClick={resetAndClose} className="text-gray-400 hover:text-white transition-colors">
-                <X size={24} strokeWidth={3} />
+              <button onClick={resetAndClose} className="text-gray-400 hover:text-white transition-colors text-2xl font-bold leading-none">
+                ✕
               </button>
             </div>
             
@@ -361,7 +372,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                   <div className="flex-1 bg-[#12101a] py-4 px-6 rounded-xl border border-white/5 text-center flex flex-col items-center justify-center">
                     <span className="text-3xl font-black text-[#2eec71]">${amount}</span>
                   </div>
-                  <div className="bg-[#242136] rounded-full p-1 border border-white/5"><ChevronLeft className="rotate-180 text-gray-500" size={16} /></div>
+                  <div className="bg-[#242136] rounded-full p-1 border border-white/5"><span className="text-gray-500 text-sm font-bold">→</span></div>
                   <div className="flex-2 bg-[#12101a] py-4 px-6 rounded-xl border border-white/5 flex flex-col items-center justify-center gap-1 relative">
                     <span className="text-3xl font-black text-[#2eec71]">{formattedVnd} ₫</span>
                     <button 
@@ -378,7 +389,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
 
               {(method === 'card' || method === 'paypal') ? (
                 <div className="bg-yellow-500/10 border border-yellow-500/20 p-6 rounded-xl text-center space-y-3">
-                  <Wallet className="mx-auto text-yellow-500" size={32} />
+                  <span className="text-3xl">⚠</span>
                   <p className="text-yellow-500 font-bold text-sm leading-relaxed">
                     Hệ thống nạp qua Thẻ/PayPal đang bảo trì. <br/> Vui lòng liên hệ Admin qua Discord hoặc Fanpage để nạp tiền thủ công.
                   </p>
@@ -392,7 +403,7 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                       className="w-[200px] h-[200px] object-contain"
                     />
                     <div className="mt-2 text-center flex items-center justify-center gap-1 text-[#1b1928] font-bold">
-                       <QrCode size={14}/> <span className="text-[10px] uppercase tracking-widest">Quét mã để thanh toán</span>
+                       <span className="text-[10px] uppercase tracking-widest">Quét mã để thanh toán</span>
                     </div>
                   </div>
 
@@ -415,21 +426,22 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
                       </button>
                     </div>
 
-                    <div className="bg-purple-500/10 border border-purple-500/30 rounded-xl p-4 flex items-center justify-between relative overflow-hidden">
+                    <div className="bg-purple-500/10 border border-purple-500/30 rounded-xl p-4 flex flex-col justify-center relative overflow-hidden">
                       <div className="absolute top-0 left-0 w-1 h-full bg-purple-500"></div>
-                      <div>
-                        <p className="text-[10px] text-purple-400 font-black uppercase tracking-widest mb-1">Nội dung chuyển khoản (Bắt buộc)</p>
+                      <p className="text-[10px] text-purple-400 font-black uppercase tracking-widest mb-1">Nội dung chuyển khoản (Bắt buộc)</p>
+                      <div className="flex items-center justify-between">
                         <span className="text-xl font-black text-white tracking-widest">{memoCode}</span>
+                        <button onClick={() => handleCopy(memoCode, 'memo')} className={`px-4 py-2 rounded-lg font-bold text-xs tracking-widest uppercase transition-colors ${copiedMemo ? 'bg-green-500 text-white' : 'bg-purple-500 text-white hover:bg-purple-400'}`}>
+                          {copiedMemo ? 'Đã chép' : 'Sao chép'}
+                        </button>
                       </div>
-                      <button onClick={() => handleCopy(memoCode, 'memo')} className={`px-4 py-2 rounded-lg font-bold text-xs tracking-widest uppercase transition-colors ${copiedMemo ? 'bg-green-500 text-white' : 'bg-purple-500 text-white hover:bg-purple-400'}`}>
-                        {copiedMemo ? 'Đã chép' : 'Sao chép'}
-                      </button>
+                      <div className="mt-4 pt-3 border-t border-purple-500/20 text-xs text-yellow-500 flex items-center gap-1 font-bold">
+                        <span className="inline-block w-3 h-3 border-2 border-yellow-500 border-t-transparent rounded-full animate-spin"></span> Hệ thống đang chờ nhận tiền...
+                      </div>
                     </div>
                   </div>
                 </div>
               )}
-
-              {method === 'bank' && <UploadSection />}
             </div>
           </div>
         )}
@@ -437,17 +449,17 @@ const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose }) => {
         {/* STEP 3: MÀN HÌNH THÀNH CÔNG */}
         {step === 'success' && (
           <div className="p-8 flex flex-col items-center justify-center text-center space-y-6 h-[400px]">
-            <div className="w-24 h-24 bg-green-500/20 rounded-full flex items-center justify-center mb-2 animate-bounce">
-              <CheckCircle className="text-green-500" size={48} strokeWidth={2.5} />
+            <div className="w-24 h-24 bg-green-500/20 rounded-full flex items-center justify-center mb-2 animate-bounce text-green-500 text-5xl font-black shadow-[0_0_30px_rgba(34,197,94,0.4)]">
+              ✓
             </div>
             <div>
-              <h2 className="text-3xl font-[900] text-white uppercase tracking-tighter mb-2">Đã gửi Bằng chứng!</h2>
-              <p className="text-gray-400 font-medium text-sm leading-relaxed max-w-[300px] mx-auto">
-                Hóa đơn thanh toán của bạn đã được gửi. Admin sẽ kiểm tra giao dịch và cộng <span className="text-[#00e5ff] font-bold">${amount}</span> vào tài khoản của bạn sớm nhất.
+              <h2 className="text-3xl font-[900] text-white uppercase tracking-tighter mb-2 text-shadow-glow">Nạp tiền thành công!</h2>
+              <p className="text-gray-400 font-medium text-sm leading-relaxed max-w-[320px] mx-auto">
+                Hệ thống đã ghi nhận giao dịch của bạn. Số dư đã được cộng tự động vào tài khoản. Cảm ơn bạn đã sử dụng dịch vụ!
               </p>
             </div>
             <button onClick={resetAndClose} className="w-full bg-white text-black hover:bg-gray-200 py-4 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all shadow-[0_0_20px_rgba(255,255,255,0.2)] mt-auto">
-              Hoàn tất
+              Đóng
             </button>
           </div>
         )}

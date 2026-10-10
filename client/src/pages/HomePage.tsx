@@ -1,7 +1,6 @@
 // src/pages/HomePage.tsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { DollarSign, Eye, Clock, ShieldCheck, Zap } from 'lucide-react';
 
 import { API_BASE } from '../config/api';
 
@@ -52,12 +51,12 @@ const HomePage: React.FC = () => {
         
         {/* PHẦN TEXT BÊN TRÁI */}
         <div className="w-full md:w-1/2 space-y-9 z-10">
-          <h1 className="text-5xl md:text-6xl font-black leading-tight tracking-tight max-w-lg">
+          <h1 className="text-5xl md:text-6xl font-black leading-tight tracking-tight max-w-lg text-gradient-animated">
            Mua và bán đồ CS2 / CS:GO <br /> 
           </h1>
           
           <div className="flex gap-4 pt-1">
-            <Link to="/buy" className="bg-[#6b21a8] hover:bg-[#7e22ce] transition-all duration-300 text-white font-bold py-4 px-12 rounded-lg text-sm tracking-widest uppercase shadow-lg shadow-purple-900/20 active:scale-95">
+            <Link to="/buy" className="bg-[#6b21a8] hover:bg-[#7e22ce] transition-all duration-300 text-white font-bold py-4 px-12 rounded-lg text-sm tracking-widest uppercase shadow-lg shadow-purple-900/20 active:scale-95 btn-glow">
               Giao dịch ngay
             </Link>
           </div>
@@ -92,7 +91,7 @@ const HomePage: React.FC = () => {
                       opacity: 1 - offset * 0.2, 
                       filter: `blur(${offset * 1}px)`
                   }}
-                  className="absolute w-72 h-[380px] bg-gradient-to-b from-purple-500/20 to-[#1e1b4b] rounded-2xl border border-white/5 flex flex-col items-center justify-between p-7 transition-all duration-700 ease-in-out cursor-pointer hover:border-purple-400 shadow-2xl"
+                  className="absolute w-72 h-[380px] bg-gradient-to-b from-purple-500/20 to-[#1e1b4b] rounded-2xl border border-white/5 flex flex-col items-center justify-between p-7 transition-all duration-700 ease-in-out cursor-pointer hover:border-purple-400 shadow-2xl backdrop-blur-sm"
                 >
                   <div className="w-full text-right text-purple-400 text-lg hover:text-white transition-colors">★</div>
                   
@@ -111,34 +110,30 @@ const HomePage: React.FC = () => {
               );
             })
           ) : (
-            // Hiệu ứng Loading vòng xoay khi chưa tải xong dữ liệu
-            <div className="absolute w-72 h-[380px] bg-gradient-to-b from-purple-500/10 to-[#1e1b4b]/50 rounded-2xl border border-white/5 flex items-center justify-center">
-               <div className="w-10 h-10 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
-            </div>
+            // Hiệu ứng Loading shimmer khi chưa tải xong dữ liệu
+            <div className="absolute w-72 h-[380px] rounded-2xl border border-white/5 overflow-hidden skeleton-shimmer"></div>
           )}
         </div>
       </main>
 
-      {/* --- FOOTER BADGES CỦA BẠN (Giữ nguyên) --- */}
+      {/* --- FOOTER BADGES --- */}
       <div className="w-full bg-black/10 py-10 border-t border-white/5 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-10 flex flex-wrap justify-between gap-4">
-           <Badge text="Giá tốt nhất" icon={<DollarSign size={22} />} />
-           <Badge text="Không phí ẩn" icon={<Eye size={22} />} />
-           <Badge text="Phục vụ 24/7" icon={<Clock size={22} />} />
-           <Badge text="Bảo mật 100%" icon={<ShieldCheck size={22} />} />
-           <Badge text="Rút tiền tức thì" icon={<Zap size={22} />} />
+           <Badge text="Giá tốt nhất" accent="text-green-400" />
+           <Badge text="Không phí ẩn" accent="text-cyan-400" />
+           <Badge text="Phục vụ 24/7" accent="text-blue-400" />
+           <Badge text="Bảo mật 100%" accent="text-emerald-400" />
+           <Badge text="Rút tiền tức thì" accent="text-yellow-400" />
         </div>
       </div>
     </div>
   );
 };
 
-// Component Badge con cho Footer
-const Badge = ({ text, icon }: { text: string, icon: React.ReactNode }) => (
-  <div className="flex items-center gap-4 bg-[#1f1b44]/60 py-3.5 px-6 rounded-xl border border-white/5 cursor-default group hover:bg-[#1f1b44]/90 transition">
-    <div className="bg-[#1f1b44] p-3 rounded-lg text-green-400 transition-transform group-hover:scale-110 shadow-inner">
-        {icon}
-    </div>
+// Component Badge con cho Footer — no icons, text-only with accent bar
+const Badge = ({ text, accent }: { text: string, accent: string }) => (
+  <div className="flex items-center gap-4 bg-[#1f1b44]/60 py-3.5 px-6 rounded-xl border border-white/5 cursor-default group hover:bg-[#1f1b44]/90 transition accent-bar-left accent-bar-purple">
+    <div className={`text-xl font-black ${accent}`}>✦</div>
     <span className="text-[13px] font-bold text-gray-200 tracking-tight whitespace-nowrap">{text}</span>
   </div>
 );

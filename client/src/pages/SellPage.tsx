@@ -2,7 +2,6 @@ import { API_BASE } from '../config/api';
 // src/pages/SellPage.tsx
 import React, { useState, useEffect } from 'react';
 
-import { Search, Check, Wallet, ShieldCheck, Store, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Pagination, ConfigProvider, theme } from 'antd';
 import { type SkinItem } from '../types';
@@ -260,7 +259,7 @@ const SellPage: React.FC = () => {
               </button>
               
               <div className="bg-[#1a1235] border border-white/5 rounded-lg flex items-center px-4 py-2.5 focus-within:border-purple-500/50 w-[280px]">
-                <Search size={16} className="text-gray-400 mr-2" />
+                <span className="text-gray-400 mr-2 text-sm">🔍</span>
                 <input type="text" placeholder="Tìm tên đồ..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="bg-transparent border-none outline-none text-[13px] font-bold text-white w-full placeholder:text-gray-500" />
               </div>
             </div>
@@ -317,7 +316,7 @@ const SellPage: React.FC = () => {
                             disabled={isProcessing}
                             className="bg-red-500/20 text-red-500 border border-red-500/50 hover:bg-red-500 hover:text-white px-4 py-2 rounded-lg font-bold text-[10px] uppercase tracking-widest transition-all z-50 flex items-center gap-1.5"
                           >
-                             <XCircle size={14} /> Hủy
+                             <span className="font-bold text-sm">✕</span> Hủy
                           </button>
                        </div>
                     )}
@@ -325,7 +324,7 @@ const SellPage: React.FC = () => {
                     {/* CHECKBOX (Ẩn đi nếu đang treo chợ) */}
                     {!item.isListed && (
                       <div className={`absolute top-3 left-3 w-6 h-6 rounded-md border-2 flex items-center justify-center z-20 transition-all ${isSelected ? 'bg-purple-500 border-purple-500' : 'border-gray-600 bg-black/40'}`}>
-                        {isSelected && <Check size={14} strokeWidth={4} className="text-white" />}
+                        {isSelected && <span className="text-white font-black text-sm leading-none">✓</span>}
                       </div>
                     )}
 
@@ -378,7 +377,7 @@ const SellPage: React.FC = () => {
           <div className="bg-[#1a1235] rounded-2xl border border-white/5 shadow-2xl overflow-hidden">
             <div className="p-6 border-b border-white/5 bg-[#201545]">
               <h2 className="text-xl font-[900] uppercase tracking-tight flex items-center gap-3">
-                <Wallet className="text-purple-400" size={24} /> Tóm tắt giao dịch
+                <span className="text-purple-400 text-2xl">👛</span> Tóm tắt giao dịch
               </h2>
             </div>
 
@@ -484,7 +483,7 @@ const SellPage: React.FC = () => {
                   disabled={selectedIds.length === 0 || isProcessing}
                   className="w-full flex items-center justify-center gap-3 bg-purple-600 hover:bg-purple-500 disabled:bg-gray-800 disabled:text-gray-600 text-white py-4 rounded-xl font-black text-[14px] tracking-[0.1em] uppercase transition-all shadow-lg active:scale-95"
                 >
-                  {isProcessing ? 'Đang xử lý...' : <><Store size={18}/> Treo bán ngay (${totalListedValue.toFixed(2)})</>}
+                  {isProcessing ? 'Đang xử lý...' : <><span className="text-lg">🏪</span> Treo bán ngay (${totalListedValue.toFixed(2)})</>}
                 </button>
                 <p className="text-[10px] text-gray-400 text-center mt-4 font-bold uppercase tracking-widest leading-relaxed">
                   Giao dịch 100% P2P: Vật phẩm ở lại trong kho Steam của bạn. Khi có người mua, bạn sẽ gửi trực tiếp qua Trade Offer.
@@ -492,7 +491,7 @@ const SellPage: React.FC = () => {
               </div>
 
               <div className="mt-8 flex items-center justify-center gap-6 text-[9px] font-black text-gray-500 uppercase tracking-widest">
-                <span className="flex items-center gap-1.5"><ShieldCheck size={14} className="text-green-500"/> Bảo mật SSL</span>
+                <span className="flex items-center gap-1.5"><span className="text-green-500 font-black text-sm">✓</span> Bảo mật SSL</span>
               </div>
             </div>
           </div>
@@ -511,7 +510,7 @@ const SellPage: React.FC = () => {
                 onClick={() => setIsJsonModalOpen(false)}
                 className="text-gray-400 hover:text-white p-1 rounded-lg transition-colors"
               >
-                <XCircle size={20} />
+                <span className="font-black text-lg leading-none">✕</span>
               </button>
             </div>
 

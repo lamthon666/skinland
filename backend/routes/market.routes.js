@@ -44,11 +44,21 @@ router.get('/:skinId/:wearTier/offers', async (req, res) => {
                    (SELECT COUNT(*) FROM p2p_trades pt WHERE pt.seller_id = u.id AND pt.status = 'completed') as seller_completed_trades
             FROM skin_offers o 
             JOIN users u ON o.seller_id = u.id 
-            WHERE o.skin_id = ? AND ${isStatic ? 'o.wear_tier IS NULL' : 'o.wear_tier = ?'} 
+            WHERE o.skin_id = ? AND ${isStatic ? 'o.wear_tier IS NULL' : 'o.wear_tier = ?'} AND o.is_locked = 0
             ORDER BY o.price ASC
         `, queryParams);
         
-        if (skinInfo.length > 0) res.json({ success: true, skin: skinInfo[0], offers: offers });
+        const [buyOrders] = await pool.query(`
+            SELECT b.*, 
+                   u.username as buyer_name, 
+                   u.avatar_url as buyer_avatar
+            FROM buy_orders b 
+            JOIN users u ON b.user_id = u.id 
+            WHERE b.skin_id = ? AND ${isStatic ? 'b.wear_tier IS NULL' : 'b.wear_tier = ?'} AND b.status = 'active'
+            ORDER BY b.price DESC
+        `, queryParams);
+        
+        if (skinInfo.length > 0) res.json({ success: true, skin: skinInfo[0], offers: offers, buyOrders: buyOrders });
         else res.status(404).json({ success: false });
     } catch (error) { 
         res.status(500).json({ success: false }); 

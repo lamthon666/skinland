@@ -26,77 +26,114 @@ router.post('/login', async (req, res) => {
 });
 
 router.get('/deposits', requireAdmin, async (req, res) => {
-    const [deposits] = await pool.query(`SELECT d.*, u.username, u.avatar_url, u.steam_id FROM deposits d JOIN users u ON d.user_id = u.id ORDER BY d.created_at DESC`);
-    res.json({ success: true, deposits });
+    try {
+        const [deposits] = await pool.query(`SELECT d.*, u.username, u.avatar_url, u.steam_id FROM deposits d JOIN users u ON d.user_id = u.id ORDER BY d.created_at DESC`);
+        res.json({ success: true, deposits });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
+
 router.post('/deposits/:id/approve', requireAdmin, async (req, res) => {
-    const [rows] = await pool.query('SELECT * FROM deposits WHERE id = ? AND status = "pending"', [req.params.id]);
-    if (rows.length === 0) return res.status(400).json({ success: false });
-    await pool.query('UPDATE deposits SET status = "approved" WHERE id = ?', [req.params.id]);
-    await pool.query('UPDATE users SET balance = balance + ? WHERE id = ?', [rows[0].amount, rows[0].user_id]);
-    await pool.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "DEPOSIT", ?, ?)', [rows[0].user_id, `Approved deposit #${req.params.id}`, rows[0].amount]);
-    req.io.to(`user_${rows[0].user_id}`).emit('notification', { title: "Deposit Approved!", message: `Deposit added.`, type: 'success' });
-    res.json({ success: true, message: `Approved!` });
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+        const [rows] = await conn.query('SELECT * FROM deposits WHERE id = ? AND status = "pending" FOR UPDATE', [req.params.id]);
+        if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false }); }
+        
+        await conn.query('UPDATE deposits SET status = "approved" WHERE id = ?', [req.params.id]);
+        await conn.query('UPDATE users SET balance = balance + ? WHERE id = ?', [rows[0].amount, rows[0].user_id]);
+        await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "DEPOSIT", ?, ?)', [rows[0].user_id, `Approved deposit #${req.params.id}`, rows[0].amount]);
+        
+        await conn.commit();
+        req.io.to(`user_${rows[0].user_id}`).emit('notification', { title: "Deposit Approved!", message: `Deposit added.`, type: 'success' });
+        req.io.to(`user_${rows[0].user_id}`).emit('force_balance_update');
+        res.json({ success: true, message: `Approved!` });
+    } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
 
 router.post('/deposits/:id/reject', requireAdmin, async (req, res) => {
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
     try {
-        const [rows] = await pool.query('SELECT proof_url FROM deposits WHERE id = ? AND status = "pending"', [req.params.id]);
-        
-        if (rows.length === 0) return res.status(400).json({ success: false, message: "The application was not found or has already been processed." });
+        const [rows] = await conn.query('SELECT proof_url FROM deposits WHERE id = ? AND status = "pending" FOR UPDATE', [req.params.id]);
 
-        await pool.query('UPDATE deposits SET status = "rejected" WHERE id = ?', [req.params.id]);
+        if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false, message: "The application was not found or has already been processed." }); }
+
+        await conn.query('UPDATE deposits SET status = "rejected" WHERE id = ?', [req.params.id]);
+        await conn.commit();
 
         const proofUrl = rows[0].proof_url;
         if (proofUrl) {
-            const fileName = proofUrl.split('/').pop(); 
-            
-
-            const filePath = path.join(__dirname, '../uploads', fileName); 
-            
+            const fileName = proofUrl.split('/').pop();
+            const filePath = path.join(__dirname, '../uploads', fileName);
             if (fs.existsSync(filePath)) {
                 fs.unlinkSync(filePath);
                 console.log("The file was deleted successfully:", fileName);
-            } else {
-                console.log("File not found at:", filePath);
             }
         }
-
         res.json({ success: true, message: "The application was rejected." });
     } catch (error) {
-        console.error("Error deleting file:", error);
-        res.status(500).json({ success: false, message: "An error occurred while deleting the image." });
+        await conn.rollback();
+        console.error("Error rejecting deposit:", error);
+        res.status(500).json({ success: false, message: "An error occurred." });
+    } finally {
+        conn.release();
     }
 });
 
 router.get('/withdrawals', requireAdmin, async (req, res) => {
-    const [withdrawals] = await pool.query(`SELECT w.*, u.username, u.avatar_url, u.steam_id FROM withdrawals w JOIN users u ON w.user_id = u.id ORDER BY w.created_at DESC`);
-    res.json({ success: true, withdrawals: withdrawals.map(w => ({ ...w, details: decryptData(w.details) })) });
+    try {
+        const [withdrawals] = await pool.query(`SELECT w.*, u.username, u.avatar_url, u.steam_id FROM withdrawals w JOIN users u ON w.user_id = u.id ORDER BY w.created_at DESC`);
+        res.json({ success: true, withdrawals: withdrawals.map(w => ({ ...w, details: decryptData(w.details) })) });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
 router.post('/withdrawals/:id/approve', requireAdmin, async (req, res) => {
-    await pool.query('UPDATE withdrawals SET status = "approved" WHERE id = ? AND status = "pending"', [req.params.id]);
-    res.json({ success: true, message: "Approved!" });
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+        const [rows] = await conn.query('SELECT * FROM withdrawals WHERE id = ? AND status = "pending" FOR UPDATE', [req.params.id]);
+        if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false }); }
+        
+        await conn.query('UPDATE withdrawals SET status = "approved" WHERE id = ?', [req.params.id]);
+        
+        await conn.commit();
+        req.io.to(`user_${rows[0].user_id}`).emit('notification', { title: "Withdrawal Approved!", message: `Your withdrawal of $${rows[0].amount} has been sent.`, type: 'success' });
+        req.io.to(`user_${rows[0].user_id}`).emit('force_balance_update');
+        res.json({ success: true, message: "Approved!" });
+    } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
 
 router.post('/withdrawals/:id/reject', requireAdmin, async (req, res) => {
-    const [rows] = await pool.query('SELECT * FROM withdrawals WHERE id = ? AND status = "pending"', [req.params.id]);
-    if (rows.length === 0) return res.status(400).json({ success: false });
-    await pool.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [rows[0].amount, rows[0].amount, rows[0].user_id]);
-    await pool.query('UPDATE withdrawals SET status = "rejected" WHERE id = ?', [req.params.id]);
-    res.json({ success: true, message: "Rejected and refunded!" });
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+        const [rows] = await conn.query('SELECT * FROM withdrawals WHERE id = ? AND status = "pending" FOR UPDATE', [req.params.id]);
+        if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false }); }
+        
+        await conn.query('UPDATE withdrawals SET status = "rejected" WHERE id = ?', [req.params.id]);
+        await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [rows[0].amount, rows[0].amount, rows[0].user_id]);
+        
+        await conn.commit();
+        req.io.to(`user_${rows[0].user_id}`).emit('notification', { title: "Withdrawal Rejected!", message: `Your withdrawal of $${rows[0].amount} was rejected and refunded.`, type: 'error' });
+        req.io.to(`user_${rows[0].user_id}`).emit('force_balance_update');
+        res.json({ success: true, message: "Rejected and refunded!" });
+    } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
 
 router.get('/kyc', requireAdmin, async (req, res) => {
-    const [requests] = await pool.query('SELECT id, username, avatar_url, kyc_status, kyc_document_url, kyc_document_back_url FROM users WHERE kyc_status = "pending"');
-    res.json({ success: true, requests });
+    try {
+        const [requests] = await pool.query('SELECT id, username, avatar_url, kyc_status, kyc_document_url, kyc_document_back_url FROM users WHERE kyc_status = "pending"');
+        res.json({ success: true, requests });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
 router.post('/kyc/:id/:action', requireAdmin, async (req, res) => {
-    const status = req.params.action === 'approve' ? 'verified' : 'rejected';
-    await pool.query('UPDATE users SET kyc_status = ? WHERE id = ?', [status, req.params.id]);
-    res.json({ success: true, message: `KYC ${status}!` });
+    try {
+        const status = req.params.action === 'approve' ? 'verified' : 'rejected';
+        await pool.query('UPDATE users SET kyc_status = ? WHERE id = ?', [status, req.params.id]);
+        res.json({ success: true, message: `KYC ${status}!` });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
 router.get('/users', requireAdmin, async (req, res) => {
@@ -110,12 +147,14 @@ router.get('/users', requireAdmin, async (req, res) => {
 
 router.post('/users/:id/balance', requireAdmin, async (req, res) => {
     try {
+        const amount = parseFloat(req.body.amount);
+        if (isNaN(amount)) return res.status(400).json({ success: false, message: "Invalid amount" });
         const [targetUser] = await pool.query('SELECT role FROM users WHERE id = ?', [req.params.id]);
         if (targetUser.length === 0) return res.status(404).json({ success: false, message: "User not found" });
         if (targetUser[0].role === 'admin') {
             return res.status(403).json({ success: false, message: "Không thể chỉnh sửa số dư của tài khoản Admin khác!" });
         }
-        await pool.query('UPDATE users SET balance = balance + ? WHERE id = ?', [req.body.amount, req.params.id]);
+        await pool.query('UPDATE users SET balance = balance + ? WHERE id = ?', [amount, req.params.id]);
         res.json({ success: true, message: `Balance modified!` });
     } catch (e) {
         res.status(500).json({ success: false, message: "System error" });
@@ -137,13 +176,17 @@ router.post('/users/:id/ban', requireAdmin, async (req, res) => {
 });
 
 router.get('/users/:id/history', requireAdmin, async (req, res) => {
-    const [history] = await pool.query('SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', [req.params.id]);
-    res.json({ success: true, history });
+    try {
+        const [history] = await pool.query('SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', [req.params.id]);
+        res.json({ success: true, history });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
 router.get('/giftcodes', requireAdmin, async (req, res) => {
-    const [codes] = await pool.query(`SELECT * FROM gift_codes ORDER BY id DESC`);
-    res.json({ success: true, codes });
+    try {
+        const [codes] = await pool.query(`SELECT * FROM gift_codes ORDER BY id DESC`);
+        res.json({ success: true, codes });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
 router.post('/giftcodes', requireAdmin, async (req, res) => {
@@ -162,23 +205,28 @@ router.post('/giftcodes', requireAdmin, async (req, res) => {
 });
 
 router.delete('/giftcodes/:id', requireAdmin, async (req, res) => {
-    await pool.query('DELETE FROM gift_codes WHERE id = ?', [req.params.id]);
-    res.json({ success: true, message: "Code deleted successfully!" });
+    try {
+        await pool.query('DELETE FROM gift_codes WHERE id = ?', [req.params.id]);
+        res.json({ success: true, message: "Code deleted successfully!" });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
 router.post('/settings/exchange-rate', requireAdmin, async (req, res) => {
-    await pool.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('exchange_rate', ?) ON DUPLICATE KEY UPDATE setting_value = ?", [req.body.rate.toString(), req.body.rate.toString()]);
-    res.json({ success: true, message: "Exchange rate updated successfully!" });
+    try {
+        if (!req.body.rate) return res.status(400).json({ success: false });
+        await pool.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('exchange_rate', ?) ON DUPLICATE KEY UPDATE setting_value = ?", [req.body.rate.toString(), req.body.rate.toString()]);
+        res.json({ success: true, message: "Exchange rate updated successfully!" });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
 router.get('/market-items', requireAdmin, async (req, res) => {
     try {
         const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 20; 
+        const limit = parseInt(req.query.limit) || 20;
         const offset = (page - 1) * limit;
         const minPrice = parseFloat(req.query.minPrice);
         const maxPrice = parseFloat(req.query.maxPrice);
-        
+
         let whereClause = '';
         const params = [];
         const countParams = [];
@@ -199,23 +247,28 @@ router.get('/market-items', requireAdmin, async (req, res) => {
 
         const countQuery = `SELECT COUNT(*) as total FROM skin_offers o ${whereClause}`;
         const [totalRows] = await pool.query(countQuery, countParams);
-        
+
         const dataQuery = `SELECT o.id, s.name, s.image_url, o.price, u.username as seller_name, o.asset_id FROM skin_offers o JOIN skins s ON o.skin_id = s.id JOIN users u ON o.seller_id = u.id ${whereClause} ORDER BY o.id DESC LIMIT ? OFFSET ?`;
         params.push(limit, offset);
-        
+
         const [items] = await pool.query(dataQuery, params);
         res.json({ success: true, items, pagination: { total: totalRows[0].total, page, totalPages: Math.ceil(totalRows[0].total / limit) } });
     } catch (error) { res.status(500).json({ success: false }); }
 });
 
 router.delete('/market-items/:id', requireAdmin, async (req, res) => {
-    await pool.query('DELETE FROM skin_offers WHERE id = ?', [req.params.id]);
-    res.json({ success: true, message: "Item removed!" });
+    try {
+        await pool.query('DELETE FROM skin_offers WHERE id = ?', [req.params.id]);
+        res.json({ success: true, message: "Item removed!" });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
 router.post('/broadcast', requireAdmin, (req, res) => {
-    req.io.emit('notification', { title: "SYSTEM ANNOUNCEMENT", message: req.body.message, type: 'info' });
-    res.json({ success: true, message: "Broadcast deployed successfully!" });
+    try {
+        if (!req.body.message) return res.status(400).json({ success: false });
+        req.io.emit('notification', { title: "SYSTEM ANNOUNCEMENT", message: req.body.message, type: 'info' });
+        res.json({ success: true, message: "Broadcast deployed successfully!" });
+    } catch (e) { res.status(500).json({ success: false }); }
 });
 
 router.get('/dashboard-stats', requireAdmin, async (req, res) => {
@@ -225,7 +278,7 @@ router.get('/dashboard-stats', requireAdmin, async (req, res) => {
         const [withdrawals] = await pool.query('SELECT COALESCE(SUM(amount), 0) as totalWithdrawals FROM withdrawals WHERE status = "approved"');
         const [pendingDeps] = await pool.query('SELECT COUNT(*) as pendingDeposits FROM deposits WHERE status = "pending"');
         const [pendingWds] = await pool.query('SELECT COUNT(*) as pendingWithdrawals FROM withdrawals WHERE status = "pending"');
-        
+
         // For chart (last 7 days deposits)
         const [chartData] = await pool.query(`
             SELECT DATE_FORMAT(created_at, '%Y-%m-%d') as date, COALESCE(SUM(amount), 0) as amount 
@@ -266,15 +319,15 @@ router.post('/bot-trades/:id/approve', requireAdmin, async (req, res) => {
         const [rows] = await conn.query('SELECT * FROM bot_trades WHERE id = ? AND status = "pending" FOR UPDATE', [req.params.id]);
         if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false }); }
         const trade = rows[0];
-        
+
         await conn.query('UPDATE bot_trades SET status = "completed" WHERE id = ?', [trade.id]);
         await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [trade.payout_amount, trade.payout_amount, trade.user_id]);
-        
+
         const items = typeof trade.items === 'string' ? JSON.parse(trade.items) : trade.items;
         for (const item of items) {
             await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "INSTANT_SELL", ?, ?)', [trade.user_id, `Sold Bot: ${item.name}`, item.price * 0.65]);
         }
-        
+
         await conn.commit();
         req.io.to(`user_${trade.user_id}`).emit('notification', { title: "Trade Offer Thành Công", message: `Admin đã xác nhận trade. Đã cộng $${parseFloat(trade.payout_amount).toFixed(2)} vào tài khoản.`, type: "success" });
         req.io.to(`user_${trade.user_id}`).emit('force_balance_update');
@@ -289,16 +342,16 @@ router.post('/bot-trades/:id/reject', requireAdmin, async (req, res) => {
         const [rows] = await conn.query('SELECT * FROM bot_trades WHERE id = ? AND status = "pending" FOR UPDATE', [req.params.id]);
         if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false }); }
         const trade = rows[0];
-        
+
         await conn.query('UPDATE bot_trades SET status = "rejected" WHERE id = ?', [trade.id]);
-        
+
         // Hoàn trả lại item vào kho cho user bằng cách xóa khỏi sold_assets
         const items = typeof trade.items === 'string' ? JSON.parse(trade.items) : trade.items;
         const itemIds = items.map(i => i.id);
         if (itemIds.length > 0) {
-            await conn.query(`DELETE FROM sold_assets WHERE asset_id IN (${itemIds.map(()=>'?').join(',')}) AND user_id = ?`, [...itemIds, trade.user_id]);
+            await conn.query(`DELETE FROM sold_assets WHERE asset_id IN (${itemIds.map(() => '?').join(',')}) AND user_id = ?`, [...itemIds, trade.user_id]);
         }
-        
+
         await conn.commit();
         req.io.to(`user_${trade.user_id}`).emit('notification', { title: "Trade Offer Thất Bại", message: `Admin đã hủy trade của bạn do lỗi hoặc không nhận được đồ.`, type: "error" });
         res.json({ success: true, message: "Rejected bot trade and returned items!" });
@@ -325,7 +378,7 @@ router.post('/p2p-disputes/:id/resolve', requireAdmin, async (req, res) => {
         const { action } = req.body; // 'refund_buyer' or 'force_payout_seller'
         const [rows] = await conn.query('SELECT * FROM p2p_trades WHERE id = ? AND status = "disputed" FOR UPDATE', [req.params.id]);
         if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false }); }
-        
+
         const trade = rows[0];
 
         if (action === 'refund_buyer') {
@@ -343,7 +396,7 @@ router.post('/p2p-disputes/:id/resolve', requireAdmin, async (req, res) => {
             req.io.to(`user_${trade.seller_id}`).emit('notification', { title: "Tranh chấp P2P", message: `Admin đã chuyển tiền cho bạn (Giao dịch: ${trade.item_name})`, type: "success" });
             req.io.to(`user_${trade.seller_id}`).emit('force_balance_update');
         }
-        
+
         await conn.commit();
         res.json({ success: true, message: "Resolved!" });
     } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }

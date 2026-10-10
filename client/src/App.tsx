@@ -55,6 +55,11 @@ function App() {
         fetchUser();
     };
     socket.on('force_balance_update', forceBalanceUpdate);
+    
+    // Khi nạp tiền thành công qua webhook, đóng modal
+    socket.on('deposit_success', () => {
+        window.dispatchEvent(new Event('deposit-success'));
+    });
 
     // ========================================================
     // PHẦN 2: THÔNG BÁO MẬT (CHỈ ADMIN MỚI THẤY)
@@ -73,6 +78,7 @@ function App() {
       socket.off('new_deposit_request');
       socket.off('new_kyc_request');
       socket.off('force_balance_update', forceBalanceUpdate);
+      socket.off('deposit_success');
     };
   }, [user]);
 

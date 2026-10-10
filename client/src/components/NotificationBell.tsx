@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import { Bell, CheckCheck, AlertTriangle, Info, CheckCircle } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { SOCKET_URL, API_BASE } from '../config/api';
 import toast from 'react-hot-toast';
@@ -14,13 +13,13 @@ interface Notif {
   actionUrl?: string;
 }
 
-const TypeIcon = ({ type }: { type?: string }) => {
-  const cls = 'shrink-0 mt-0.5';
-  switch (type) {
-    case 'success': return <CheckCircle size={14} className={`${cls} text-emerald-400`} />;
-    case 'warning': return <AlertTriangle size={14} className={`${cls} text-amber-400`} />;
-    default:        return <Info size={14} className={`${cls} text-purple-400`} />;
-  }
+const TypeIndicator = ({ type }: { type?: string }) => {
+  const colors: Record<string, string> = {
+    success: 'bg-emerald-400',
+    warning: 'bg-amber-400',
+    info: 'bg-purple-400',
+  };
+  return <span className={`inline-block w-2 h-2 rounded-full shrink-0 mt-1.5 ${colors[type || 'info'] || colors.info}`}></span>;
 };
 
 const formatTime = (time: Date | string) => {
@@ -85,7 +84,7 @@ export default function NotificationBell({ userId }: { userId?: number }) {
       toast.custom(() => (
         <div className="bg-[#201545] border border-purple-500/50 p-4 rounded-xl shadow-2xl flex gap-3 text-white max-w-sm">
           <div className="bg-purple-500/20 p-2 rounded-full h-fit mt-0.5">
-            <Bell size={18} className="text-purple-400" />
+            <span className="text-purple-400 font-black text-sm">TB</span>
           </div>
           <div className="flex-1 min-w-0">
             <h4 className="font-bold text-sm text-white leading-tight">{data.title}</h4>
@@ -133,10 +132,10 @@ export default function NotificationBell({ userId }: { userId?: number }) {
     <div className="relative">
       <button
         onClick={handleToggle}
-        className="relative p-2 rounded-full hover:bg-white/10 transition-colors text-gray-300 hover:text-white"
+        className="relative p-2 rounded-full hover:bg-white/10 transition-colors text-gray-300 hover:text-white font-bold text-sm"
         aria-label="Thông báo"
       >
-        <Bell size={20} />
+        <span className="text-lg">🔔</span>
         {unreadCount > 0 && (
           <span className="absolute top-0 right-0 w-4 h-4 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center border-2 border-[#130d26] animate-pulse">
             {unreadCount > 9 ? '9+' : unreadCount}
@@ -147,24 +146,24 @@ export default function NotificationBell({ userId }: { userId?: number }) {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute top-full right-0 mt-2 w-96 bg-[#1b1928] border border-white/10 rounded-2xl shadow-2xl z-50 overflow-hidden">
+          <div className="absolute top-full right-0 mt-2 w-96 bg-[#1b1928] border border-white/10 rounded-2xl shadow-2xl z-50 overflow-hidden animate-fadeInUp">
             <div className="p-4 border-b border-white/5 flex justify-between items-center bg-[#130d26]">
               <h3 className="font-black text-sm uppercase tracking-widest text-white flex items-center gap-2">
-                <Bell size={14} className="text-purple-400" />
+                <span className="text-purple-400">🔔</span>
                 Thông báo
                 {loading && <span className="text-[10px] text-gray-500 font-normal normal-case tracking-normal">Đang tải...</span>}
               </h3>
               {unreadCount > 0 && (
                 <button onClick={markAllAsRead} className="text-[10px] text-purple-400 font-bold hover:text-white uppercase tracking-widest flex items-center gap-1">
-                  <CheckCheck size={12} /> Đọc tất cả
+                  ✓✓ Đọc tất cả
                 </button>
               )}
             </div>
 
-            <div className="max-h-96 overflow-y-auto" style={{ scrollbarWidth: 'thin', scrollbarColor: '#4c1d95 transparent' }}>
+            <div className="max-h-96 overflow-y-auto custom-scrollbar" style={{ scrollbarWidth: 'thin', scrollbarColor: '#4c1d95 transparent' }}>
               {notifications.length === 0 ? (
                 <div className="p-10 text-center text-gray-500 font-bold text-xs uppercase tracking-widest">
-                  <Bell size={28} className="mx-auto mb-3 opacity-20" />
+                  <span className="text-3xl block mb-3 opacity-20">🔔</span>
                   Không có thông báo
                 </div>
               ) : (
@@ -172,7 +171,7 @@ export default function NotificationBell({ userId }: { userId?: number }) {
                   {notifications.map(n => (
                     <div key={n.id} className={`p-4 transition-colors hover:bg-white/5 ${!n.read ? 'bg-purple-500/5' : ''}`}>
                       <div className="flex items-start gap-2.5">
-                        <TypeIcon type={n.type} />
+                        <TypeIndicator type={n.type} />
                         <div className="flex-1 min-w-0">
                           <h4 className={`text-sm font-bold leading-tight ${n.read ? 'text-gray-400' : 'text-white'}`}>
                             {n.title}
@@ -204,4 +203,3 @@ export default function NotificationBell({ userId }: { userId?: number }) {
     </div>
   );
 }
-

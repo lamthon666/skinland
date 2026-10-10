@@ -2,7 +2,6 @@ import { API_BASE } from '../config/api';
 // src/components/WithdrawModal.tsx
 import React, { useState } from 'react';
 
-import { X, AlertCircle, Landmark, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface WithdrawModalProps {
@@ -153,7 +152,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
   const StatRow = ({ label, value, valueColor = "text-white", hint = "" }: { label: string, value: string, valueColor?: string, hint?: string }) => (
     <div className="flex items-center text-[11px] font-bold mb-3">
       <span className="text-gray-400 uppercase tracking-widest flex items-center gap-1">
-        {label} {(label.includes('Fee') || label.includes('Receive')) && <span title={hint}><Info size={10} className="opacity-50 cursor-help"/></span>}
+        {label} {(label.includes('Fee') || label.includes('Receive')) && <span title={hint} className="text-gray-600 cursor-help text-[8px]">ⓘ</span>}
       </span>
       <div className="flex-1 border-b border-dotted border-white/10 mx-3"></div>
       <span className={`${valueColor} font-mono`}>{value}</span>
@@ -169,12 +168,12 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
           <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-4">Phương thức thanh toán</h3>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { id: 'bank', icon: <Landmark size={20}/>, label: 'Bank', fee: '1%' },
-              { id: 'visa', icon: <span className="text-xl italic font-black">VISA</span>, label: 'Visa', fee: '5%' },
-              { id: 'mastercard', icon: <div className="flex"><div className="w-5 h-5 rounded-full bg-red-500 opacity-80"></div><div className="w-5 h-5 rounded-full bg-yellow-500 opacity-80 -ml-3"></div></div>, label: 'Mastercard', fee: '5%' },
-              { id: 'crypto', icon: <span className="text-lg">₿</span>, label: 'Crypto', fee: '2%' },
-              { id: 'skrill', icon: <span className="text-lg font-bold">S</span>, label: 'Skrill', fee: '3%' },
-              { id: 'neteller', icon: <span className="text-lg font-bold text-[#82c613]">N</span>, label: 'Neteller', fee: '3%' }
+              { id: 'bank', symbol: <span className="text-xl">🏦</span>, label: 'Bank', fee: '1%' },
+              { id: 'visa', symbol: <span className="text-xl italic font-black">VISA</span>, label: 'Visa', fee: '5%' },
+              { id: 'mastercard', symbol: <div className="flex"><div className="w-5 h-5 rounded-full bg-red-500 opacity-80"></div><div className="w-5 h-5 rounded-full bg-yellow-500 opacity-80 -ml-3"></div></div>, label: 'Mastercard', fee: '5%' },
+              { id: 'crypto', symbol: <span className="text-lg">₿</span>, label: 'Crypto', fee: '2%' },
+              { id: 'skrill', symbol: <span className="text-lg font-bold">S</span>, label: 'Skrill', fee: '3%' },
+              { id: 'neteller', symbol: <span className="text-lg font-bold text-[#82c613]">N</span>, label: 'Neteller', fee: '3%' }
             ].map((m) => (
               <button 
                 key={m.id} 
@@ -183,7 +182,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
               >
                 {/* Badge báo % phí trên icon */}
                 <span className="absolute top-1 right-1 text-[8px] font-black bg-white/10 px-1.5 py-0.5 rounded text-gray-400">Phí {m.fee}</span>
-                {m.icon}
+                {m.symbol}
                 <span className="text-[9px] font-black uppercase tracking-widest">{m.label}</span>
               </button>
             ))}
@@ -194,7 +193,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
         <div className="flex-1 flex flex-col bg-[#140b20]">
           <div className="flex justify-between items-center p-6">
             <h2 className="text-xl font-black uppercase tracking-tighter italic">Chi tiết Rút tiền</h2>
-            <button onClick={onClose} className="text-gray-500 hover:text-white"><X size={24}/></button>
+            <button onClick={onClose} className="text-gray-500 hover:text-white text-2xl font-bold leading-none">✕</button>
           </div>
 
           <form onSubmit={handleSubmit} className="p-8 pt-0 overflow-y-auto custom-scrollbar space-y-6">
@@ -314,7 +313,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
             </button>
 
             <div className="flex gap-2 p-4 bg-orange-500/5 border border-orange-500/10 rounded-xl">
-              <AlertCircle size={14} className="text-orange-500 shrink-0 mt-0.5" />
+              <span className="text-orange-500 shrink-0 mt-0.5 font-bold">⚠</span>
               <p className="text-[10px] text-gray-500 font-medium">Vui lòng đảm bảo thông tin thanh toán là chính xác. Sai thông tin có thể dẫn đến mất tiền vĩnh viễn.</p>
             </div>
           </form>

@@ -1,6 +1,5 @@
 // src/components/RedeemCode.tsx
 import React, { useState } from 'react';
-import { Gift, ArrowRight, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from '../config/api';
 import { useApp } from '../context/AppContext';
@@ -58,17 +57,17 @@ const RedeemCode: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* Nút Đóng (X) */}
         <button 
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors z-20"
+          className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors z-20 text-2xl font-bold leading-none"
         >
-          <X size={24} />
+          ✕
         </button>
 
         {/* Hiệu ứng ánh sáng */}
         <div className="absolute top-0 left-[-100%] w-full h-[2px] bg-gradient-to-r from-transparent via-[#00e5ff] to-transparent group-hover:left-[100%] transition-all duration-1000 ease-in-out"></div>
         
         <div className="flex items-center gap-4 mb-8 relative z-10">
-          <div className="bg-[#6b21a8] p-3 rounded-xl shadow-lg shadow-purple-900/50 flex items-center justify-center">
-            <Gift size={28} className="text-[#fbbf24]" />
+          <div className="bg-[#6b21a8] p-3 rounded-xl shadow-lg shadow-purple-900/50 flex items-center justify-center text-2xl">
+            🎁
           </div>
           <div>
             <h2 className="text-2xl font-black uppercase text-white tracking-tighter">Nhận $10 Miễn Phí</h2>
@@ -89,7 +88,7 @@ const RedeemCode: React.FC<Props> = ({ isOpen, onClose }) => {
             disabled={isSubmitting || code.length === 0}
             className="w-full bg-[#fbbf24] hover:bg-[#f59e0b] disabled:bg-gray-800 text-black disabled:text-gray-500 py-4 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all shadow-[0_10px_20px_rgba(251,191,36,0.3)] disabled:shadow-none flex items-center justify-center gap-2 active:scale-95"
           >
-            {isSubmitting ? 'Đang kiểm tra...' : 'Nhận Thưởng'} <ArrowRight size={18} />
+            {isSubmitting ? 'Đang kiểm tra...' : 'Nhận Thưởng'} <span className="text-lg">→</span>
           </button>
         </form>
       </div>

@@ -39,9 +39,21 @@ pool.getConnection()
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         `;
+        const createBuyOrdersTableQuery = `
+            CREATE TABLE IF NOT EXISTS buy_orders (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                skin_id INT NOT NULL,
+                wear_tier VARCHAR(50),
+                price DECIMAL(10,2) NOT NULL,
+                status ENUM('active', 'fulfilled', 'cancelled') DEFAULT 'active',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        `;
         await connection.query(createTableQuery);
         await connection.query(createP2PTableQuery);
-        
+        await connection.query(createBuyOrdersTableQuery);
+
         connection.release();
     })
     .catch(err => {

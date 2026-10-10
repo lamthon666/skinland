@@ -15,19 +15,26 @@ const BUILTIN_PRICE_DICTIONARY = {
     "AK-47 | Asiimov (Field-Tested)": 28.50,
     "AK-47 | Slate (Field-Tested)": 3.20,
     "AK-47 | Vulcan (Field-Tested)": 210.00,
+    "AK-47 | Bloodsport (Field-Tested)": 65.00,
+    "AK-47 | Safari Mesh (Battle-Scarred)": 0.15,
+    "AK-47 | Safari Mesh (Field-Tested)": 0.20,
     "AWP | Asiimov (Field-Tested)": 85.00,
     "AWP | Redline (Field-Tested)": 32.00,
     "AWP | Dragon Lore (Field-Tested)": 4500.00,
     "AWP | Atheris (Field-Tested)": 2.50,
     "M4A4 | Howl (Field-Tested)": 3200.00,
     "M4A4 | Neo-Noir (Field-Tested)": 5.80,
+    "M4A4 | The Emperor (Field-Tested)": 12.00,
     "M4A1-S | Printstream (Field-Tested)": 140.00,
     "M4A1-S | Hyper Beast (Field-Tested)": 18.50,
+    "M4A1-S | Decimator (Field-Tested)": 10.50,
     "Desert Eagle | Printstream (Field-Tested)": 38.00,
     "Desert Eagle | Blaze (Factory New)": 650.00,
     "Glock-18 | Water Elemental (Field-Tested)": 4.20,
+    "Glock-18 | Fade (Factory New)": 1200.00,
     "USP-S | Kill Confirmed (Field-Tested)": 48.00,
     "USP-S | Neo-Noir (Field-Tested)": 12.00,
+    "P250 | Sand Dune (Field-Tested)": 0.10,
     "★ Karambit | Doppler (Factory New)": 1250.00,
     "★ Karambit | Fade (Factory New)": 1800.00,
     "★ Butterfly Knife | Doppler (Factory New)": 1950.00,
@@ -40,24 +47,42 @@ const BUILTIN_PRICE_DICTIONARY = {
 const estimateFallbackPrice = (marketHashName = "") => {
     if (BUILTIN_PRICE_DICTIONARY[marketHashName]) return BUILTIN_PRICE_DICTIONARY[marketHashName];
     
-    let base = 12.00;
+    let base = 1.00; // Mặc định súng/vật phẩm chung chung
     const name = marketHashName.toLowerCase();
     
-    if (name.includes("karambit") || name.includes("butterfly") || name.includes("m9 bayonet")) base = 650.00;
-    else if (name.includes("★") && name.includes("knife")) base = 280.00;
-    else if (name.includes("★") && (name.includes("gloves") || name.includes("wraps"))) base = 220.00;
-    else if (name.includes("dragon lore") || name.includes("howl") || name.includes("gungnir")) base = 3500.00;
-    else if (name.includes("ak-47")) base = 25.00;
-    else if (name.includes("awp")) base = 35.00;
-    else if (name.includes("m4a4") || name.includes("m4a1-s")) base = 20.00;
-    else if (name.includes("desert eagle") || name.includes("usp-s") || name.includes("glock-18")) base = 10.00;
-    else if (name.includes("case") || name.includes("container") || name.includes("capsule")) base = 3.50;
-    else if (name.includes("key")) base = 2.50;
+    // TIER 1: HIGH TIER & KNIVES/GLOVES ($100 - $4000+)
+    if (name.includes("dragon lore") || name.includes("howl") || name.includes("gungnir") || name.includes("wild lotus")) base = 3500.00;
+    else if (name.includes("medusa") || name.includes("prince")) base = 1500.00;
+    else if (name.includes("karambit") || name.includes("butterfly") || name.includes("m9 bayonet")) base = 650.00;
+    else if (name.includes("skeleton knife") || name.includes("talon knife")) base = 400.00;
+    else if (name.includes("★") && name.includes("knife")) base = 150.00; // Dao thường
+    else if (name.includes("★") && (name.includes("gloves") || name.includes("wraps"))) base = 120.00; // Găng thường
+    else if (name.includes("vulcan") || name.includes("fire serpent") || name.includes("printstream")) base = 150.00;
+    else if (name.includes("asiimov") || name.includes("bloodsport") || name.includes("kill confirmed")) base = 45.00;
+
+    // TIER 2: MID TIER ($10 - $40)
+    else if (name.includes("redline") || name.includes("neo-noir") || name.includes("hyper beast") || name.includes("frontside misty") || name.includes("water elemental") || name.includes("mecha industries") || name.includes("cyrex")) base = 15.00;
     
-    if (name.includes("factory new")) base *= 1.4;
-    else if (name.includes("minimal wear")) base *= 1.15;
-    else if (name.includes("well-worn")) base *= 0.85;
-    else if (name.includes("battle-scarred")) base *= 0.7;
+    // TIER 3: LOW TIER / TRASH ($0.10 - $1.00)
+    else if (name.includes("safari mesh") || name.includes("sand dune") || name.includes("mudder") || name.includes("boreal forest") || name.includes("scorched") || name.includes("contractor") || name.includes("polar mesh") || name.includes("forest leaves") || name.includes("storm") || name.includes("tornado") || name.includes("urban masked")) base = 0.15;
+    
+    // BASE WEAPON TYPE FALLBACK (Nếu không trúng Tier nào ở trên)
+    else if (name.includes("ak-47") || name.includes("awp") || name.includes("m4a4") || name.includes("m4a1-s") || name.includes("desert eagle")) base = 5.00;
+    else if (name.includes("usp-s") || name.includes("glock-18") || name.includes("mac-10") || name.includes("mp9")) base = 2.00;
+    else if (name.includes("case") || name.includes("container") || name.includes("capsule")) base = 1.00;
+    else if (name.includes("key")) base = 2.50;
+    else if (name.includes("graffiti") || name.includes("patch") || name.includes("music kit")) base = 1.00;
+    else if (name.includes("sticker")) base = 0.50;
+    
+    // WEAR MULTIPLIER
+    if (name.includes("factory new")) base *= 1.8;
+    else if (name.includes("minimal wear")) base *= 1.2;
+    else if (name.includes("well-worn")) base *= 0.8;
+    else if (name.includes("battle-scarred")) base *= 0.6;
+    
+    // STATTRAK & SOUVENIR MULTIPLIER
+    if (name.includes("stattrak™")) base *= 1.5;
+    if (name.includes("souvenir")) base *= 0.8;
     
     return parseFloat(base.toFixed(2));
 };
@@ -71,7 +96,7 @@ const getSkinPrice = async (marketHashName) => {
     try {
         const saRes = await axios.get(`https://www.steamanalyst.com/api/v1/prices?market_name=${encodeURIComponent(marketHashName)}`, {
             headers: {
-                'Authorization': 'Bearer sa_live_c3283ecc6cc2ddefd7ff9d52e497af4e221f627f15aacb83d216fa2d9f64a42a',
+                'Authorization': 'Bearer sa_live_610c23e9f2241380849d4b622d62d50110712bbfb5a04ece80aae59a8ae63503',
                 'Accept': 'application/json'
             },
             timeout: 6000
@@ -200,14 +225,7 @@ router.get('/inventory', async (req, res) => {
             }
 
             if (inventory.length === 0) {
-                isMock = true;
-                const MOCK_INVENTORY = [
-                    { id: `mock_user_${req.user.id}_ak47`, name: 'AK-47 | Redline', wearTier: 'FIELD-TESTED', price: 15.50, imageUrl: 'https://community.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSI_-RHGavzedxuPUnFniykEtzsWWBzoyuIiifaAchDZUjTOZe4RC_w4buM-6z7wzbgokUyzK-0H08hRGDMA', isStatic: false },
-                    { id: `mock_user_${req.user.id}_awp`, name: 'AWP | Asiimov', wearTier: 'FIELD-TESTED', price: 85.00, imageUrl: 'https://community.steamstatic.com/economy/image/-9a81dlWLwJ2UUGcVs_nsVtzdOEdtWwKGZZLQHTxDZ7I56KU0Zwwo4NUX4oFJZEHLbXH5ApeO4YmlhxYQknCRvCo04DEVlxkKgpot621CABQRvG_CztT09m7g5KOhcj4OrzZglRd4cJ5nqfH84Lz3Qy2rUU4ZzjwdoCQJAU-NVzR-AO6lejs0MTv6pnMwHNr7HQq4nfD30vgKj1rOtg', isStatic: false },
-                    { id: `mock_user_${req.user.id}_knife`, name: 'Karambit | Doppler', wearTier: 'FACTORY NEW', price: 1250.00, imageUrl: 'https://community.steamstatic.com/economy/image/-9a81dlWLwJ2UUGcVs_nsVtzdOEdtWwKGZZLQHTxDZ7I56KU0Zwwo4NUX4oFJZEHLbXH5ApeO4YmlhxYQknCRvCo04DEVlxkKgpovbSsLQjf1f_7Jz1D_9O5q4uEmcj4OrzZglRd4cJ5nqeWpYj20ADt_kdtNmGicYfEI1M3ZA2CrFe2w--6g5XquMmd1n84vwWw', isStatic: false },
-                    { id: `mock_user_${req.user.id}_m4a4`, name: 'M4A4 | Howl', wearTier: 'MINIMAL WEAR', price: 3200.00, imageUrl: 'https://community.steamstatic.com/economy/image/-9a81dlWLwJ2UUGcVs_nsVtzdOEdtWwKGZZLQHTxDZ7I56KU0Zwwo4NUX4oFJZEHLbXH5ApeO4YmlhxYQknCRvCo04DEVlxkKgpou-6kejhz2v_Nfz5H_uO1gb-Gw_alIITgG16E18Bw3tzApIjxiwLl-BI-Yz_zLI6VdVU9ZQvXrgLoxOq-hcW6ucifmnB9-n51YqjHnmg', isStatic: false }
-                ];
-                inventory = MOCK_INVENTORY;
+                isMock = false;
             } else {
                 // Chỉ cache khi lấy được kho đồ thật từ Steam thành công
                 if (steamId) inventoryCache.set(steamId, { inventory, timestamp: Date.now(), isMock: false });

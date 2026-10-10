@@ -113,6 +113,7 @@ const marketRoutes = require('./routes/market.routes');
 const userRoutes = require('./routes/user.routes');
 const transactionRoutes = require('./routes/transaction.routes');
 const adminRoutes = require('./routes/admin.routes');
+const webhookRoutes = require('./routes/webhook.routes');
 
 const app = express();
 const FRONTEND_URL = process.env.FRONTEND_URL;
@@ -167,6 +168,7 @@ app.use('/api/admin', adminRoutes);
 // Các route cá nhân, lịch sử, tiền bạc, mua bán...
 app.use('/api', userRoutes);
 app.use('/api', transactionRoutes);
+app.use('/api/webhooks', webhookRoutes);
 
 // ================= CẤU HÌNH PHÁT BẢN BUILD (PRODUCTION) =================
 app.use(express.static(path.join(__dirname, 'dist')));

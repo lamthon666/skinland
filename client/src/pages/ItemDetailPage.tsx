@@ -3,7 +3,7 @@ import { API_BASE } from '../config/api';
 import React, { useState, useEffect } from 'react';
 
 import { useParams, useNavigate } from 'react-router-dom';
-import { ShoppingCart, ArrowLeft, Crosshair, Lock, Unlock, MousePointer2} from 'lucide-react';
+
 import FloatBar from '../components/FloatBar';
 import { useApp } from '../context/AppContext';
 
@@ -12,10 +12,14 @@ const ItemDetailPage: React.FC = () => {
   const { id, wear } = useParams<{ id: string, wear: string }>();
   const navigate = useNavigate();
   
-  const { addToCart } = useApp();
+  const { user, addToCart } = useApp();
 
   const [skinInfo, setSkinInfo] = useState<any>(null);
   const [offers, setOffers] = useState<any[]>([]);
+  const [buyOrders, setBuyOrders] = useState<any[]>([]);
+  const [showBuyOrderModal, setShowBuyOrderModal] = useState(false);
+  const [buyOrderPrice, setBuyOrderPrice] = useState('');
+  const [placingOrder, setPlacingOrder] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -30,6 +34,7 @@ const ItemDetailPage: React.FC = () => {
         if (data.success) {
           setSkinInfo(data.skin);
           setOffers(data.offers);
+          setBuyOrders(data.buyOrders || []);
         } else {
           setError(data.message || "Không tìm thấy sản phẩm này.");
         }
@@ -53,6 +58,51 @@ const ItemDetailPage: React.FC = () => {
     handleAddToCart(offer);
     // 2. Dù thêm thành công hay bị chặn vì trùng, thì cứ tự động đẩy qua trang Cart
     navigate('/cart');
+  };
+
+  const handlePlaceBuyOrder = async () => {
+    if (!user) return alert("Vui lòng đăng nhập!");
+    const price = parseFloat(buyOrderPrice);
+    if (isNaN(price) || price <= 0) return alert("Giá không hợp lệ");
+    
+    setPlacingOrder(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/buy-orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          skinId: skinInfo.id,
+          wearTier: isStaticItem ? null : wear,
+          price: price
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert("Đã đặt mua thành công!");
+        window.location.reload();
+      } else {
+        alert(data.message || "Có lỗi xảy ra");
+      }
+    } catch (err) {
+      alert("Lỗi kết nối");
+    }
+    setPlacingOrder(false);
+  };
+
+  const handleCancelBuyOrder = async (id: number) => {
+    if (!window.confirm("Bạn có chắc muốn hủy lệnh này? Tiền sẽ được hoàn lại ngay.")) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/buy-orders/${id}/cancel`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        alert("Đã hủy lệnh thành công!");
+        window.location.reload();
+      } else {
+        alert(data.message || "Có lỗi xảy ra");
+      }
+    } catch (err) {
+      alert("Lỗi kết nối");
+    }
   };
 
   if (loading) {
@@ -88,7 +138,7 @@ const ItemDetailPage: React.FC = () => {
         
         {/* Nút Back */}
         <button onClick={() => navigate('/buy')} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors mb-8 font-bold text-sm uppercase tracking-widest">
-          <ArrowLeft size={16} /> Quay lại Chợ
+          ← Quay lại Chợ
         </button>
 
         {/* ================= PHẦN TRÊN: THÔNG TIN TỔNG QUAN ================= */}
@@ -103,7 +153,7 @@ const ItemDetailPage: React.FC = () => {
               className="max-w-full max-h-[400px] object-contain drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative z-10 hover:scale-110 transition-transform duration-500" 
             />
             <button className="absolute bottom-6 bg-white/5 hover:bg-white/10 border border-white/10 text-white px-8 py-3 rounded-lg font-bold text-sm uppercase tracking-widest transition-colors flex items-center gap-2 backdrop-blur-md z-20">
-              <Crosshair size={16} /> Xem trong game
+              ⊕ Xem trong game
             </button>
           </div>
 
@@ -148,9 +198,16 @@ const ItemDetailPage: React.FC = () => {
               <button 
                 disabled={!cheapestOffer}
                 onClick={() => handleBuyNow(cheapestOffer)}
-                className="w-full bg-[#6b21a8] hover:bg-[#7e22ce] disabled:bg-gray-800 text-white py-4.5 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all shadow-[0_15px_30px_rgba(107,33,168,0.4)] disabled:shadow-none active:scale-95 flex items-center justify-center gap-3"
+                className="w-full bg-[#6b21a8] hover:bg-[#7e22ce] disabled:bg-gray-800 text-white py-4.5 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all shadow-[0_15px_30px_rgba(107,33,168,0.4)] disabled:shadow-none active:scale-95 flex items-center justify-center gap-3 mb-3"
               >
-                <ShoppingCart size={20} strokeWidth={3} /> Mua giá tốt nhất
+                MUA GIÁ TỐT NHẤT
+              </button>
+              
+              <button 
+                onClick={() => setShowBuyOrderModal(true)}
+                className="w-full bg-[#130d26] border border-[#00e5ff]/50 hover:bg-[#00e5ff]/10 text-[#00e5ff] py-4.5 rounded-xl font-black text-sm tracking-[0.2em] uppercase transition-all shadow-[0_15px_30px_rgba(0,229,255,0.1)] active:scale-95 flex items-center justify-center gap-3"
+              >
+                ĐẶT MUA (BUY ORDER)
               </button>
             </div>
 
@@ -167,99 +224,154 @@ const ItemDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* ================= PHẦN DƯỚI: DANH SÁCH 920 OFFERS ================= */}
-        <div className="w-full">
-          <div className="flex items-center gap-3 border-b border-white/5 mb-6 pb-4">
-            <h2 className="text-2xl font-black uppercase tracking-tighter flex items-center gap-3">
-              <span className="text-[#00e5ff]">{offers.length}</span> món đang bán
-            </h2>
-          </div>
+        {/* ================= PHẦN DƯỚI: DANH SÁCH OFFERS & BUY ORDERS ================= */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+          
+          {/* CỘT TRÁI: DANH SÁCH ĐANG BÁN */}
+          <div className="w-full">
+            <div className="flex items-center gap-3 border-b border-white/5 mb-6 pb-4">
+              <h2 className="text-xl font-black uppercase tracking-tighter flex items-center gap-3">
+                <span className="text-[#00e5ff]">{offers.length}</span> ĐANG BÁN
+              </h2>
+            </div>
 
-          <div className="flex flex-col gap-2">
-            {offers.length > 0 ? offers.map((offer) => (
-              <div key={offer.id} className="flex flex-wrap md:flex-nowrap items-center bg-[#1a1235] border border-white/5 p-4 rounded-xl hover:bg-[#211742] hover:border-[#00e5ff]/30 transition-all group gap-4">
-                
-                {/* 1. Ảnh nhỏ & Soi */}
-                <div className="w-20 relative flex justify-center shrink-0">
-                  <img src={skinInfo.image_url.startsWith('http') ? skinInfo.image_url : `${API_BASE}${skinInfo.image_url}`} alt="" className="w-16 opacity-80 group-hover:opacity-100 transition-opacity" />
-                  <button className="absolute -bottom-1 -right-1 p-1.5 bg-black/60 hover:bg-black rounded-full opacity-0 group-hover:opacity-100 transition-all">
-                    <MousePointer2 size={12}/>
-                  </button>
-                </div>
-
-                {/* 2. Wear & Float Bar (XỬ LÝ ĐỒ TĨNH Ở ĐÂY) */}
-                <div className="w-64 px-4 shrink-0">
-                  {offer.float_value !== null ? (
-                    <>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[11px] font-black text-white uppercase">{offer.wear_tier?.replace('-', ' ')}</span>
+            <div className="flex flex-col gap-2">
+              {offers.length > 0 ? offers.map((offer) => (
+                <div key={offer.id} className="flex flex-col sm:flex-row items-center bg-[#1a1235] border border-white/5 p-4 rounded-xl hover:bg-[#211742] hover:border-[#00e5ff]/30 transition-all gap-4">
+                  {/* Wear / Type */}
+                  <div className="w-full sm:w-auto flex-grow flex items-center gap-4">
+                    {offer.float_value !== null ? (
+                      <div className="w-32">
+                        <span className="text-[10px] font-black text-white uppercase mb-1 block">{offer.wear_tier?.replace('-', ' ')}</span>
+                        <FloatBar value={offer.float_value} />
                       </div>
-                      <FloatBar value={offer.float_value} />
-                    </>
-                  ) : (
-                    <div className="flex flex-col justify-center h-full">
-                      <span className="bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] w-fit">
-                        Đồ tĩnh
+                    ) : (
+                      <span className="bg-white/5 border border-white/10 px-2 py-1 rounded text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                        ĐỒ TĨNH
                       </span>
-                      <p className="text-[13px] font-bold text-white mt-1.5 uppercase tracking-wide">
-                        {skinInfo.weapon_type}
-                      </p>
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                  
+                  {/* Price */}
+                  <div className="text-right">
+                    <span className="text-xl font-black text-white tracking-tighter">${parseFloat(offer.price).toFixed(2)}</span>
+                  </div>
 
-                {/* 3. Thông tin người bán */}
-                <div className="w-60 px-4 flex items-center gap-3 border-l border-r border-white/5 shrink-0">
-                  <img src={offer.seller_avatar || 'https://via.placeholder.com/36'} className="w-9 h-9 rounded-lg border border-white/10 object-cover shrink-0" alt="" />
-                  <div className="flex flex-col min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-black uppercase tracking-wider text-white truncate">{offer.seller_name}</span>
-                      {offer.seller_kyc === 'verified' && (
-                        <span className="text-[8px] bg-green-500/20 text-green-400 border border-green-500/30 px-1 py-0.5 rounded font-black uppercase tracking-widest shrink-0">KYC</span>
-                      )}
-                    </div>
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-0.5">
-                      {offer.seller_completed_trades || 0} Giao dịch P2P
-                    </p>
+                  {/* Actions */}
+                  <div className="flex gap-2 w-full sm:w-auto">
+                    <button onClick={() => handleBuyNow(offer)} className="flex-1 sm:flex-none bg-white/5 hover:bg-white/10 text-white px-4 py-2 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all">
+                      MUA NGAY
+                    </button>
+                    <button 
+                      onClick={() => handleAddToCart(offer)}
+                      className="bg-[#6b21a8] hover:bg-[#7e22ce] text-white p-2 rounded-lg transition-all active:scale-90"
+                    >
+                      MUA
+                    </button>
                   </div>
                 </div>
-
-                {/* 4. Trade Lock Status */}
-                <div className="flex-grow flex items-center justify-center shrink-0">
-                  {offer.is_locked ? (
-                    <span className="flex items-center gap-1.5 text-[10px] text-red-400 font-bold uppercase tracking-widest bg-red-500/10 px-3 py-1.5 rounded-full"><Lock size={12}/> Đang khóa</span>
-                  ) : (
-                    <span className="flex items-center gap-1.5 text-[10px] text-green-400 font-bold uppercase tracking-widest bg-green-500/10 px-3 py-1.5 rounded-full"><Unlock size={12}/> Sẵn sàng</span>
-                  )}
+              )) : (
+                <div className="text-center py-10 text-gray-500 font-bold uppercase tracking-widest bg-[#1a1235] border border-white/5 rounded-xl">
+                  KHÔNG CÓ AI BÁN.
                 </div>
+              )}
+            </div>
+          </div>
 
-                {/* 5. Giá tiền */}
-                <div className="w-36 text-right px-4 shrink-0">
-                  <span className="text-2xl font-[1000] text-white tracking-tighter">${parseFloat(offer.price).toFixed(2)}</span>
-                </div>
+          {/* CỘT PHẢI: DANH SÁCH ĐẶT MUA */}
+          <div className="w-full">
+            <div className="flex items-center gap-3 border-b border-white/5 mb-6 pb-4">
+              <h2 className="text-xl font-black uppercase tracking-tighter flex items-center gap-3">
+                <span className="text-purple-400">{buyOrders.length}</span> ĐẶT MUA
+              </h2>
+            </div>
 
-                {/* 6. Hành động */}
-                <div className="flex gap-2 shrink-0 ml-auto">
-                  <button onClick={() => handleBuyNow(offer)} className="bg-white/5 hover:bg-white/10 text-white px-5 py-2.5 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all">
-                    Mua ngay
-                  </button>
-                  <button 
-                    onClick={() => handleAddToCart(offer)}
-                    className="bg-[#6b21a8] hover:bg-[#7e22ce] text-white p-2.5 rounded-lg transition-all active:scale-90 shadow-lg"
-                  >
-                    <ShoppingCart size={18} strokeWidth={2.5}/>
-                  </button>
+            <div className="flex flex-col gap-2">
+              {buyOrders.length > 0 ? buyOrders.map((order) => (
+                <div key={order.id} className="flex flex-col sm:flex-row items-center bg-[#1a1235] border border-white/5 p-4 rounded-xl hover:bg-[#211742] hover:border-purple-500/30 transition-all gap-4">
+                  {/* Buyer Info */}
+                  <div className="w-full sm:w-auto flex-grow flex items-center gap-3">
+                    <img src={order.buyer_avatar || 'https://via.placeholder.com/36'} className="w-8 h-8 rounded-lg border border-white/10 object-cover" alt="" />
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs font-black uppercase tracking-wider text-white truncate">{order.buyer_name}</span>
+                      <span className="text-[9px] text-gray-500 font-bold uppercase tracking-widest mt-0.5">NGƯỜI ĐẶT MUA</span>
+                    </div>
+                  </div>
+                  
+                  {/* Price */}
+                  <div className="text-right">
+                    <span className="text-xl font-black text-purple-400 tracking-tighter">${parseFloat(order.price).toFixed(2)}</span>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex gap-2 w-full sm:w-auto">
+                    {user?.id === order.user_id ? (
+                      <button 
+                        onClick={() => handleCancelBuyOrder(order.id)} 
+                        className="flex-1 sm:flex-none bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 px-4 py-2 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all"
+                      >
+                        HỦY LỆNH
+                      </button>
+                    ) : (
+                      <button className="flex-1 sm:flex-none bg-white/5 text-gray-500 px-4 py-2 rounded-lg font-black text-[10px] uppercase tracking-wider cursor-not-allowed">
+                        CHỈ XEM
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )) : (
-              <div className="text-center py-20 text-gray-500 font-bold uppercase tracking-widest bg-[#1a1235] border border-white/5 rounded-xl">
-                Hiện không có ai bán món đồ này.
-              </div>
-            )}
+              )) : (
+                <div className="text-center py-10 text-gray-500 font-bold uppercase tracking-widest bg-[#1a1235] border border-white/5 rounded-xl">
+                  CHƯA CÓ LỆNH ĐẶT MUA.
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
       </div>
+
+      {/* MODAL ĐẶT MUA */}
+      {showBuyOrderModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-[#1a1235] border border-white/10 rounded-2xl p-8 max-w-md w-full shadow-2xl relative">
+            <h3 className="text-2xl font-black text-white uppercase tracking-widest mb-2">ĐẶT MUA</h3>
+            <p className="text-xs text-gray-400 font-bold uppercase tracking-widest mb-6 leading-relaxed">
+              TIỀN SẼ BỊ TRỪ NGAY LẬP TỨC VÀO LỆNH. NẾU BẠN HỦY LỆNH, TIỀN SẼ ĐƯỢC HOÀN LẠI VÀO SỐ DƯ TÀI KHOẢN.
+            </p>
+
+            <div className="mb-6">
+              <label className="block text-xs font-black text-[#00e5ff] uppercase tracking-widest mb-2">GIÁ MUỐN MUA (USD)</label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-black">$</span>
+                <input 
+                  type="number"
+                  step="0.01"
+                  value={buyOrderPrice}
+                  onChange={(e) => setBuyOrderPrice(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full bg-[#130d26] border border-white/10 rounded-xl py-4 pl-8 pr-4 text-white font-black text-xl tracking-wider focus:outline-none focus:border-[#00e5ff]/50 transition-colors"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-4">
+              <button 
+                onClick={() => setShowBuyOrderModal(false)}
+                className="flex-1 bg-white/5 hover:bg-white/10 text-white py-4 rounded-xl font-black text-xs tracking-widest uppercase transition-colors"
+              >
+                HỦY BỎ
+              </button>
+              <button 
+                onClick={handlePlaceBuyOrder}
+                disabled={placingOrder || !buyOrderPrice}
+                className="flex-1 bg-[#00e5ff] hover:bg-[#00cce6] disabled:bg-gray-800 text-black disabled:text-gray-500 py-4 rounded-xl font-black text-xs tracking-widest uppercase transition-colors"
+              >
+                {placingOrder ? 'ĐANG XỬ LÝ...' : 'XÁC NHẬN'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Star, ShieldCheck, ThumbsUp, Activity, UserCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useApp } from '../context/AppContext';
 
@@ -9,9 +8,9 @@ const ReviewsPage: React.FC = () => {
   const [reviewText, setReviewText] = useState('');
 
   const stats = [
-    { label: 'Skin Giao Dịch', value: '125K+', icon: <ShieldCheck size={24} className="text-purple-500" /> },
-    { label: 'Giá Trị Volume', value: '$2.5M+', icon: <Activity size={24} className="text-[#00e5ff]" /> },
-    { label: 'Rút Tiền Nhanh', value: '< 2 phút', icon: <ThumbsUp size={24} className="text-green-500" /> },
+    { label: 'Skin Giao Dịch', value: '125K+', accent: 'text-purple-400' },
+    { label: 'Giá Trị Volume', value: '$2.5M+', accent: 'text-[#00e5ff]' },
+    { label: 'Rút Tiền Nhanh', value: '< 2 phút', accent: 'text-green-400' },
   ];
 
   const initialReviews = [
@@ -56,20 +55,35 @@ const ReviewsPage: React.FC = () => {
     setRating(5);
   };
 
+  const renderStars = (count: number, size: 'sm' | 'md' | 'lg' = 'md', interactive = false, onSelect?: (i: number) => void) => {
+    const sizeClass = size === 'sm' ? 'text-sm' : size === 'lg' ? 'text-3xl' : 'text-lg';
+    return (
+      <div className="flex gap-1">
+        {[1,2,3,4,5].map(i => (
+          <span
+            key={i}
+            onClick={interactive && onSelect ? () => onSelect(i) : undefined}
+            className={`${sizeClass} transition-all select-none ${interactive ? 'cursor-pointer star-rating' : ''} ${i <= count ? 'text-yellow-400 drop-shadow-[0_0_6px_rgba(250,204,21,0.5)]' : 'text-gray-600'}`}
+          >
+            {i <= count ? '★' : '☆'}
+          </span>
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-[#0d091d] text-white overflow-hidden pb-20">
       {/* HERO SECTION */}
       <div className="relative pt-20 pb-16 px-10 max-w-[1400px] mx-auto text-center">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] bg-purple-600/20 blur-[120px] rounded-full pointer-events-none"></div>
-        <h1 className="text-5xl md:text-7xl font-[900] uppercase tracking-tighter mb-6 relative z-10">Đánh Giá Từ Cộng Đồng</h1>
+        <h1 className="text-5xl md:text-7xl font-[900] uppercase tracking-tighter mb-6 relative z-10 text-gradient-animated">Đánh Giá Từ Cộng Đồng</h1>
         
         <div className="flex flex-col items-center justify-center gap-4 relative z-10 mb-12">
           <div className="flex items-center gap-6">
             <span className="text-7xl font-black text-[#00e5ff] tracking-tighter drop-shadow-[0_0_20px_rgba(0,229,255,0.5)]">4.9</span>
             <div className="flex flex-col items-start gap-2">
-              <div className="flex gap-2">
-                {[1,2,3,4,5].map(i => <Star key={i} size={28} className="text-yellow-400 fill-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.6)]" />)}
-              </div>
+              {renderStars(5, 'lg')}
               <p className="text-sm text-gray-400 font-bold uppercase tracking-widest">Dựa trên 15,402 lượt đánh giá</p>
             </div>
           </div>
@@ -78,10 +92,9 @@ const ReviewsPage: React.FC = () => {
         {/* STATS */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto relative z-10">
           {stats.map((s, idx) => (
-            <div key={idx} className="bg-[#150d26] border border-white/5 p-6 rounded-2xl flex items-center justify-center gap-4 hover:border-purple-500/50 hover:bg-[#1a113a] transition-all">
-              <div className="p-4 bg-black/30 rounded-xl border border-white/5">{s.icon}</div>
+            <div key={idx} className="bg-[#150d26] border border-white/5 p-6 rounded-2xl flex items-center justify-center gap-4 hover:border-purple-500/50 hover:bg-[#1a113a] transition-all accent-bar-left accent-bar-purple">
               <div className="text-left">
-                <p className="text-2xl font-black text-white">{s.value}</p>
+                <p className={`text-2xl font-black ${s.accent}`}>{s.value}</p>
                 <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">{s.label}</p>
               </div>
             </div>
@@ -99,16 +112,7 @@ const ReviewsPage: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <label className="block text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-3">Chất lượng dịch vụ</label>
-                <div className="flex gap-3">
-                  {[1,2,3,4,5].map(i => (
-                    <Star 
-                      key={i} 
-                      size={24} 
-                      onClick={() => setRating(i)}
-                      className={`cursor-pointer transition-all ${i <= rating ? 'text-yellow-400 fill-yellow-400 scale-110 drop-shadow-[0_0_5px_rgba(250,204,21,0.5)]' : 'text-gray-600 hover:text-gray-400'}`} 
-                    />
-                  ))}
-                </div>
+                {renderStars(rating, 'md', true, setRating)}
               </div>
 
               <div>
@@ -121,7 +125,7 @@ const ReviewsPage: React.FC = () => {
                 ></textarea>
               </div>
 
-              <button type="submit" className="w-full bg-purple-600 hover:bg-purple-500 py-4 rounded-xl font-black uppercase tracking-widest transition-all shadow-lg shadow-purple-500/20">
+              <button type="submit" className="w-full bg-purple-600 hover:bg-purple-500 py-4 rounded-xl font-black uppercase tracking-widest transition-all shadow-lg shadow-purple-500/20 btn-glow">
                 Gửi Đánh Giá
               </button>
             </form>
@@ -132,21 +136,19 @@ const ReviewsPage: React.FC = () => {
         <div className="lg:col-span-2">
           <div className="columns-1 md:columns-2 gap-6 space-y-6">
             {reviewsList.map(r => (
-              <div key={r.id} className="bg-[#150d26] border border-white/5 p-6 rounded-3xl break-inside-avoid hover:border-purple-500/30 transition-all">
+              <div key={r.id} className="bg-[#150d26] border border-white/5 p-6 rounded-3xl break-inside-avoid hover:border-purple-500/30 transition-all card-hover-glow">
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex gap-4 items-center">
                     <img src={r.avatar} alt="Avatar" className="w-12 h-12 rounded-xl object-cover" />
                     <div>
-                      <p className="font-bold text-white flex items-center gap-1">
+                      <p className="font-bold text-white flex items-center gap-2">
                         {r.name} 
-                        <span title="Verified Trader"><UserCheck size={14} className="text-green-500" /></span>
+                        <span className="text-[9px] bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded font-black uppercase tracking-wider" title="Verified Trader">Verified</span>
                       </p>
                       <p className="text-[10px] text-gray-500 font-bold tracking-widest uppercase">{r.time}</p>
                     </div>
                   </div>
-                  <div className="flex">
-                    {[1,2,3,4,5].map(i => <Star key={i} size={14} className={i <= r.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-600'} />)}
-                  </div>
+                  {renderStars(r.rating, 'sm')}
                 </div>
                 
                 <p className="text-sm text-gray-300 italic mb-4 leading-relaxed">"{r.text}"</p>
