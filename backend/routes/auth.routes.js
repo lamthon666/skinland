@@ -1,8 +1,9 @@
 const express = require('express');
 const passport = require('passport');
 const router = express.Router();
+const logger = require('../utils/logger');
 
-// Đọc tại runtime (không phải module load) để .env kịp nạp
+// Resolve at request time so environment configuration has already loaded.
 const getFrontendUrl = () => process.env.FRONTEND_URL || 'http://localhost:5173';
 
 router.get('/steam', passport.authenticate('steam', { session: true }));
@@ -10,7 +11,7 @@ router.get('/steam', passport.authenticate('steam', { session: true }));
 router.get('/steam/return',
     passport.authenticate('steam', { failureRedirect: '/', session: true }),
     (req, res) => {
-        console.log('[Auth] Steam login OK, user:', req.user?.username, '| redirecting to', getFrontendUrl());
+        logger.info('steam_login_success', { userId: req.user?.id });
         res.redirect(getFrontendUrl());
     }
 );
@@ -32,4 +33,4 @@ router.get('/logout', (req, res) => {
     });
 });
 
-module.exports = router;
+module.exports = router;

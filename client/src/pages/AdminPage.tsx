@@ -534,7 +534,7 @@ export default function AdminPage() {
                                     try {
                                       document.execCommand('copy');
                                       toast.success(`Copied Trade URL for ${u.username}`, { style: { background: '#1a1235', color: '#fff', border: '1px solid rgba(168,85,247,0.5)' } });
-                                    } catch (err) {
+                                    } catch (_err) {
                                       toast.error('Browser blocked clipboard access!');
                                     }
                                     document.body.removeChild(textArea);
@@ -652,7 +652,7 @@ export default function AdminPage() {
                           max={marketTotalPages || 1}
                           value={marketPage}
                           onChange={(e) => {
-                             let p = parseInt(e.target.value);
+                             const p = parseInt(e.target.value);
                              if (!isNaN(p)) setMarketPage(p);
                           }}
                           onBlur={() => {

@@ -81,7 +81,7 @@ const ItemDetailPage: React.FC = () => {
       } else {
         alert(data.message || "An error occurred.");
       }
-    } catch (err) {
+    } catch (_err) {
       alert("Connection error.");
     }
     setPlacingOrder(false);
@@ -98,7 +98,7 @@ const ItemDetailPage: React.FC = () => {
       } else {
         alert(data.message || "An error occurred.");
       }
-    } catch (err) {
+    } catch (_err) {
       alert("Connection error.");
     }
   };

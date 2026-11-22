@@ -40,7 +40,7 @@ const RedeemCode: React.FC<Props> = ({ isOpen, onClose }) => {
       } else {
         toast.error(data.message, { id: toastId });
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error('Server connection error!', { id: toastId });
     } finally {
       setIsSubmitting(false);

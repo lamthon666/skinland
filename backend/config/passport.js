@@ -7,7 +7,7 @@ passport.serializeUser((user, done) => done(null, user.id));
 passport.deserializeUser(async (id, done) => {
     try {
         const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [id]);
-        if (!rows[0]) return done(null, false);
+        if (!rows[0] || rows[0].is_banned) return done(null, false);
         done(null, rows[0]);
     } catch (err) { done(err, null); }
 });
@@ -32,6 +32,7 @@ passport.use(new SteamStrategy({
             const [newUser] = await pool.query('SELECT * FROM users WHERE id = ?', [result.insertId]);
             return done(null, newUser[0]);
         } else {
+            if (existingUsers[0].is_banned) return done(null, false, { message: 'Account suspended' });
             await pool.query('UPDATE users SET username = ?, avatar_url = ? WHERE steam_id = ?', [username, avatar, steamId]);
             return done(null, { ...existingUsers[0], username, avatar_url: avatar });
         }

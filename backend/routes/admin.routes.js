@@ -3,10 +3,22 @@ const router = express.Router();
 const pool = require('../db');
 const { requireAdmin } = require('../middlewares/auth');
 const { decryptData } = require('../utils/cryptoHelper');
+const logger = require('../utils/logger');
 
 // BỔ SUNG THƯ VIỆN ĐỂ ĐỌC VÀ XÓA FILE ẢNH
 const fs = require('fs');
 const path = require('path');
+const toPrivateFileUrl = (value) => value ? `/api/admin/files/${path.basename(value)}` : null;
+
+router.get('/files/:filename', requireAdmin, (req, res) => {
+    const filename = path.basename(req.params.filename);
+    if (filename !== req.params.filename || !/^proof-[0-9-]+\.(jpe?g|png)$/i.test(filename)) {
+        return res.status(400).json({ success: false, message: 'Invalid filename.' });
+    }
+    res.sendFile(path.join(__dirname, '../uploads', filename), (error) => {
+        if (error && !res.headersSent) res.status(error.statusCode || 404).json({ success: false, message: 'File not found.' });
+    });
+});
 
 router.get('/check', async (req, res) => {
     if (!req.isAuthenticated()) return res.json({ isAdmin: false });
@@ -28,7 +40,7 @@ router.post('/login', async (req, res) => {
 router.get('/deposits', requireAdmin, async (req, res) => {
     try {
         const [deposits] = await pool.query(`SELECT d.*, u.username, u.avatar_url, u.steam_id FROM deposits d JOIN users u ON d.user_id = u.id ORDER BY d.created_at DESC`);
-        res.json({ success: true, deposits });
+        res.json({ success: true, deposits: deposits.map(d => ({ ...d, proof_url: toPrivateFileUrl(d.proof_url) })) });
     } catch (e) { res.status(500).json({ success: false }); }
 });
 
@@ -70,13 +82,13 @@ router.post('/deposits/:id/reject', requireAdmin, async (req, res) => {
             const filePath = path.join(__dirname, '../uploads', fileName);
             if (fs.existsSync(filePath)) {
                 fs.unlinkSync(filePath);
-                console.log("The file was deleted successfully:", fileName);
+                logger.info('deposit_proof_deleted', { fileName });
             }
         }
         res.json({ success: true, message: "The application was rejected." });
     } catch (error) {
         await conn.rollback();
-        console.error("Error rejecting deposit:", error);
+        logger.error('deposit_reject_failed', { error: error.message, depositId: req.params.id });
         res.status(500).json({ success: false, message: "An error occurred." });
     } finally {
         conn.release();
@@ -98,9 +110,18 @@ router.post('/withdrawals/:id/approve', requireAdmin, async (req, res) => {
         if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false }); }
         
         await conn.query('UPDATE withdrawals SET status = "approved" WHERE id = ?', [req.params.id]);
+        await conn.query(
+            'INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "WITHDRAW_APPROVED", ?, ?)',
+            [rows[0].user_id, `Withdrawal #${rows[0].id} approved`, rows[0].amount]
+        );
         
         await conn.commit();
-        req.io.to(`user_${rows[0].user_id}`).emit('notification', { title: "Withdrawal Approved!", message: `Your withdrawal of $${rows[0].amount} has been sent.`, type: 'success' });
+        req.io.to(`user_${rows[0].user_id}`).emit('notification', {
+            title: "Withdrawal Approved!",
+            message: `Your withdrawal of $${parseFloat(rows[0].amount).toFixed(2)} has been approved and sent.`,
+            type: 'success',
+            actionUrl: '/history'
+        });
         req.io.to(`user_${rows[0].user_id}`).emit('force_balance_update');
         res.json({ success: true, message: "Approved!" });
     } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
@@ -115,9 +136,18 @@ router.post('/withdrawals/:id/reject', requireAdmin, async (req, res) => {
         
         await conn.query('UPDATE withdrawals SET status = "rejected" WHERE id = ?', [req.params.id]);
         await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [rows[0].amount, rows[0].amount, rows[0].user_id]);
+        await conn.query(
+            'INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "WITHDRAW_REJECTED", ?, ?)',
+            [rows[0].user_id, `Withdrawal #${rows[0].id} rejected and refunded`, rows[0].amount]
+        );
         
         await conn.commit();
-        req.io.to(`user_${rows[0].user_id}`).emit('notification', { title: "Withdrawal Rejected!", message: `Your withdrawal of $${rows[0].amount} was rejected and refunded.`, type: 'error' });
+        req.io.to(`user_${rows[0].user_id}`).emit('notification', {
+            title: "Withdrawal Rejected!",
+            message: `Your withdrawal of $${parseFloat(rows[0].amount).toFixed(2)} was rejected. The full amount has been refunded.`,
+            type: 'error',
+            actionUrl: '/history'
+        });
         req.io.to(`user_${rows[0].user_id}`).emit('force_balance_update');
         res.json({ success: true, message: "Rejected and refunded!" });
     } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
@@ -126,7 +156,11 @@ router.post('/withdrawals/:id/reject', requireAdmin, async (req, res) => {
 router.get('/kyc', requireAdmin, async (req, res) => {
     try {
         const [requests] = await pool.query('SELECT id, username, avatar_url, kyc_status, kyc_document_url, kyc_document_back_url FROM users WHERE kyc_status = "pending"');
-        res.json({ success: true, requests });
+        res.json({ success: true, requests: requests.map(r => ({
+            ...r,
+            kyc_document_url: toPrivateFileUrl(r.kyc_document_url),
+            kyc_document_back_url: toPrivateFileUrl(r.kyc_document_back_url)
+        })) });
     } catch (e) { res.status(500).json({ success: false }); }
 });
 
@@ -203,7 +237,13 @@ router.post('/giftcodes', requireAdmin, async (req, res) => {
         }
         await pool.query('INSERT INTO gift_codes (code, value, max_uses, current_uses) VALUES (?, ?, ?, 0)', [req.body.code.toUpperCase(), value, maxUses]);
         res.json({ success: true, message: "Code created successfully!" });
-    } catch (error) { res.status(400).json({ success: false, message: "This code already exists!" }); }
+    } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ success: false, message: "This code already exists!" });
+        }
+        logger.error('gift_code_create_failed', { error: error.message });
+        res.status(500).json({ success: false, message: "Unable to create gift code." });
+    }
 });
 
 router.delete('/giftcodes/:id', requireAdmin, async (req, res) => {
@@ -302,7 +342,7 @@ router.get('/dashboard-stats', requireAdmin, async (req, res) => {
             }
         });
     } catch (error) {
-        console.error(error);
+        logger.error('dashboard_stats_failed', { error: error.message });
         res.status(500).json({ success: false });
     }
 });

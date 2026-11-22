@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { io, Socket } from 'socket.io-client';
-import { SOCKET_URL, API_BASE } from '../config/api';
+import type { Socket } from 'socket.io-client';
+import { API_BASE } from '../config/api';
+import { socket } from '../config/socket';
 import toast from 'react-hot-toast';
 
 interface Notif {
@@ -16,6 +17,7 @@ interface Notif {
 const TypeIndicator = ({ type }: { type?: string }) => {
   const colors: Record<string, string> = {
     success: 'bg-emerald-400',
+    error: 'bg-red-400',
     warning: 'bg-amber-400',
     info: 'bg-purple-400',
   };
@@ -67,12 +69,9 @@ export default function NotificationBell({ userId }: { userId?: number }) {
   };
 
   useEffect(() => {
-    const socket = io(SOCKET_URL, { withCredentials: true });
     socketRef.current = socket;
 
-    if (userId) socket.emit('join_user_room', userId);
-
-    socket.on('notification', (data: any) => {
+    const handleNotification = (data: any) => {
       const newNotif: Notif = {
         id: `rt_${Date.now()}_${Math.random().toString(36).slice(2)}`,
         title: data.title, message: data.message,
@@ -97,26 +96,31 @@ export default function NotificationBell({ userId }: { userId?: number }) {
           </div>
         </div>
       ), { duration: 5000, position: 'top-right' });
-    });
+    };
+    socket.on('notification', handleNotification);
 
-    socket.on('new_market_item', (data: any) => {
+    const handleNewMarketItem = (data: any) => {
       toast(`${data.itemName} just listed for $${data.price}!`, {
         icon: '🔥',
         style: { background: '#1a1235', color: '#fff', fontSize: '12px', fontWeight: 'bold' },
       });
       window.dispatchEvent(new Event('refresh-market'));
-    });
+    };
+    socket.on('new_market_item', handleNewMarketItem);
 
-    socket.on('new_p2p_trade', () => {
-      fetchHistory();
-    });
+    const handleNewP2pTrade = () => { fetchHistory(); };
+    socket.on('new_p2p_trade', handleNewP2pTrade);
 
     if (userId && !hasFetched.current) {
       hasFetched.current = true;
       fetchHistory();
     }
 
-    return () => { socket.disconnect(); };
+    return () => {
+      socket.off('notification', handleNotification);
+      socket.off('new_market_item', handleNewMarketItem);
+      socket.off('new_p2p_trade', handleNewP2pTrade);
+    };
   }, [userId]);
 
   const handleToggle = () => {

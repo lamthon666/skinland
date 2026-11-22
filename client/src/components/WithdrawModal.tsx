@@ -142,7 +142,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
       } else {
         toast.error(data.message);
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error("Network error");
     } finally {
       setIsSubmitting(false);

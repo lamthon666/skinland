@@ -1,25 +1,22 @@
 // src/App.tsx
-import  { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import toast from 'react-hot-toast';
-import { io } from 'socket.io-client';
-import { SOCKET_URL } from './config/api';
+import { socket } from './config/socket';
 import { useApp } from './context/AppContext.tsx';
 
-import HistoryPage from './pages/HistoryPage';
 import Navbar from './components/Navbar';
-import HomePage from './pages/HomePage';
-import BuyPage from './pages/BuyPage';
-import ItemDetailPage from './pages/ItemDetailPage';
-import SellPage from './pages/SellPage'; 
-import CartPage from './pages/CartPage';
-import AdminPage from './pages/AdminPage';
-import ProfilePage from './pages/ProfilePage';
-import ReviewsPage from './pages/ReviewsPage';
 
-// Initialize Socket.IO connection to Backend
-const socket = io(SOCKET_URL, { withCredentials: true });
+const HomePage = lazy(() => import('./pages/HomePage'));
+const BuyPage = lazy(() => import('./pages/BuyPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const ItemDetailPage = lazy(() => import('./pages/ItemDetailPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const SellPage = lazy(() => import('./pages/SellPage'));
+const CartPage = lazy(() => import('./pages/CartPage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const ReviewsPage = lazy(() => import('./pages/ReviewsPage'));
 
 function App() {
   const { user, fetchUser } = useApp();
@@ -28,16 +25,7 @@ function App() {
   useEffect(() => {
     if (!user || !user.id) return;
 
-    // Join personal user room for private messages
-    socket.emit('join_user_room', user.id);
-
-    // Common notifications (Regular users & Admin)
-    const handleNotification = (data: any) => {
-      if (data.type === 'success') toast.success(data.message, { duration: 4000 });
-      else if (data.type === 'error') toast.error(data.message, { duration: 4000 });
-      else toast(data.message, { duration: 4000 });
-    };
-    socket.on('notification', handleNotification);
+    socket.connect();
 
     // New item listed on market
     const handleNewMarketItem = (data: any) => {
@@ -68,13 +56,13 @@ function App() {
 
     // Cleanup listeners on unmount
     return () => {
-      socket.off('notification', handleNotification);
       socket.off('new_market_item', handleNewMarketItem);
       socket.off('new_withdraw_request');
       socket.off('new_deposit_request');
       socket.off('new_kyc_request');
       socket.off('force_balance_update', forceBalanceUpdate);
       socket.off('deposit_success');
+      socket.disconnect();
     };
   }, [user]);
 
@@ -103,17 +91,19 @@ function App() {
       />
       
       <Navbar />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/buy" element={<BuyPage />} />
-        <Route path="/admin" element={<AdminPage />} />
-        <Route path="/item/:id/:wear" element={<ItemDetailPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/sell" element={<SellPage />} />
-        <Route path="/cart" element={<CartPage />} /> 
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="/reviews" element={<ReviewsPage />} />
-      </Routes>
+      <Suspense fallback={<div className="min-h-screen bg-[#0d091d] text-white flex items-center justify-center font-black tracking-widest">LOADING...</div>}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/buy" element={<BuyPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/item/:id/:wear" element={<ItemDetailPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/sell" element={<SellPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/reviews" element={<ReviewsPage />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

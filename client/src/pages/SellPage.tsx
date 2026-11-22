@@ -145,7 +145,7 @@ const SellPage: React.FC = () => {
           icon: '🏪', style: { background: '#1a1235', color: '#fff', border: '1px solid rgba(168,85,247,0.5)' }
         });
       }
-    } catch (err) {
+    } catch (_err) {
       toast.error("Server connection error!");
     } finally {
       setIsProcessing(false);
@@ -176,7 +176,7 @@ const SellPage: React.FC = () => {
       } else {
         toast.error(data.message);
       }
-    } catch (err) {
+    } catch (_err) {
       toast.error("Server connection error!");
     } finally {
       setIsProcessing(false);
@@ -217,7 +217,7 @@ const SellPage: React.FC = () => {
       } else {
         toast.error(data.message || "Unable to import inventory JSON");
       }
-    } catch (err) {
+    } catch (_err) {
       toast.error("Server connection error!");
     } finally {
       setIsProcessing(false);

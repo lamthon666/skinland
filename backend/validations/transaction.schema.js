@@ -15,7 +15,9 @@ const withdrawSchema = z.object({
             errorMap: () => ({ message: "The payment method is invalid!" })
         }),
         
-        bankInfo: z.string().min(10, "The payment information is missing or too short")
+        bankInfo: z.string()
+        .min(10, "The payment information is missing or too short")
+        .max(1000, "The payment information is too long")
     })
 });
 

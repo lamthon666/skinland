@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db');
 const axios = require('axios');
+const logger = require('../utils/logger');
 
 const inventoryCache = new Map();
 
@@ -96,7 +97,7 @@ const getSkinPrice = async (marketHashName) => {
     try {
         const saRes = await axios.get(`https://www.steamanalyst.com/api/v1/prices?market_name=${encodeURIComponent(marketHashName)}`, {
             headers: {
-                'Authorization': 'Bearer sa_live_610c23e9f2241380849d4b622d62d50110712bbfb5a04ece80aae59a8ae63503',
+                ...(process.env.STEAM_ANALYST_API_KEY ? { 'Authorization': `Bearer ${process.env.STEAM_ANALYST_API_KEY}` } : {}),
                 'Accept': 'application/json'
             },
             timeout: 6000
@@ -118,16 +119,16 @@ const getSkinPrice = async (marketHashName) => {
 const updateSkinPrices = async () => {
     try {
         if (Date.now() - lastPricesUpdate < 12 * 60 * 60 * 1000 && globalSkinPrices.size > 100) return;
-        console.log("Loading CS2 base price dictionary & SteamAnalyst engine...");
+        logger.info('skin_price_cache_loading');
         
         Object.entries(BUILTIN_PRICE_DICTIONARY).forEach(([name, price]) => {
             globalSkinPrices.set(name, price);
         });
 
         lastPricesUpdate = Date.now();
-        console.log(`Successfully initialized ${globalSkinPrices.size} base skin prices in cache.`);
+        logger.info('skin_price_cache_ready', { count: globalSkinPrices.size });
     } catch (e) {
-        console.error("Failed to update skin prices:", e.message);
+        logger.error('skin_price_cache_failed', { error: e.message });
     }
 };
 
@@ -157,8 +158,15 @@ router.get('/history', async (req, res) => {
 
 // Lưu Trade URL
 router.post('/trade-url', async (req, res) => {
-    if (!req.isAuthenticated() || !req.body.tradeUrl.includes('steamcommunity.com')) return res.status(400).json({ success: false });
-    await pool.query('UPDATE users SET trade_url = ? WHERE id = ?', [req.body.tradeUrl, req.user.id]);
+    if (!req.isAuthenticated()) return res.status(401).json({ success: false });
+    let tradeUrl;
+    try {
+        tradeUrl = new URL(req.body.tradeUrl);
+        if (tradeUrl.protocol !== 'https:' || tradeUrl.hostname !== 'steamcommunity.com' || tradeUrl.pathname !== '/tradeoffer/new/' || !tradeUrl.searchParams.get('partner') || !tradeUrl.searchParams.get('token')) throw new Error();
+    } catch {
+        return res.status(400).json({ success: false, message: 'Invalid Steam Trade URL.' });
+    }
+    await pool.query('UPDATE users SET trade_url = ? WHERE id = ?', [tradeUrl.toString(), req.user.id]);
     res.json({ success: true, message: "Saved!" });
 });
 
@@ -285,7 +293,7 @@ router.post('/inventory/import-json', async (req, res) => {
 
         res.json({ success: true, message: `Đã nhập thành công ${inventory.length} vật phẩm thật từ Steam!` });
     } catch (error) {
-        console.error("Import JSON Error:", error);
+        logger.error('inventory_import_failed', { error: error.message, userId: req.user?.id });
         res.status(500).json({ success: false, message: "Lỗi xử lý JSON." });
     }
 });
@@ -321,6 +329,12 @@ router.get('/notifications', async (req, res) => {
             } else if (tx.type === 'WITHDRAW') {
                 title = 'Withdrawal Request'; type = 'info';
                 message = `Withdrawal request for $${Math.abs(parseFloat(tx.amount)).toFixed(2)} is pending approval`;
+            } else if (tx.type === 'WITHDRAW_APPROVED') {
+                title = 'Withdrawal Approved'; type = 'success';
+                message = `Your withdrawal of $${Math.abs(parseFloat(tx.amount)).toFixed(2)} was approved and sent`;
+            } else if (tx.type === 'WITHDRAW_REJECTED') {
+                title = 'Withdrawal Rejected'; type = 'error';
+                message = `Your withdrawal of $${Math.abs(parseFloat(tx.amount)).toFixed(2)} was rejected and fully refunded`;
             }
             notifs.push({ id: `tx_${tx.id}`, title, message, type, time: tx.created_at, read: true, actionUrl });
         }
@@ -397,7 +411,7 @@ router.get('/notifications', async (req, res) => {
         notifs.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
         res.json({ success: true, notifications: notifs });
     } catch (error) {
-        console.error('❌ Lỗi GET /notifications:', error.message);
+        logger.error('notifications_fetch_failed', { error: error.message, userId });
         res.status(500).json({ success: false });
     }
 });
