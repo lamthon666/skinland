@@ -247,16 +247,16 @@ export default function AdminPage() {
 
   const filteredMarketItems = marketItems;
 
-  if (loading) return <div className="min-h-screen bg-[#130d26] text-white flex items-center justify-center font-black animate-pulse uppercase tracking-[0.2em]">Đang xác thực...</div>;
+  if (loading) return <div className="min-h-screen bg-[#130d26] text-white flex items-center justify-center font-black animate-pulse uppercase tracking-[0.2em]">Authenticating...</div>;
 
   if (!isAdmin) {
     return (
       <div className="min-h-[calc(100vh-80px)] bg-[#130d26] text-white flex items-center justify-center p-4">
         <form onSubmit={handleLogin} className="bg-[#1a1235] p-10 rounded-2xl border border-white/10 w-full max-sm text-center shadow-2xl">
           <div className="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-red-500/20"><span className='text-lg'>🔒</span></div>
-          <h2 className="text-3xl font-[900] uppercase tracking-tighter mb-8 italic">Quyền Admin</h2>
-          <input type="password" placeholder="MẬT KHẨU" value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-[#130d26] border border-white/10 rounded-xl px-4 py-4 text-center text-white font-black mb-6 outline-none focus:border-purple-500 transition-all" />
-          <button type="submit" className="w-full bg-purple-600 hover:bg-purple-500 py-4 rounded-xl font-black uppercase tracking-widest transition-all">Đăng nhập</button>
+          <h2 className="text-3xl font-[900] uppercase tracking-tighter mb-8 italic">Admin Access</h2>
+          <input type="password" placeholder="PASSWORD" value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-[#130d26] border border-white/10 rounded-xl px-4 py-4 text-center text-white font-black mb-6 outline-none focus:border-purple-500 transition-all" />
+          <button type="submit" className="w-full bg-purple-600 hover:bg-purple-500 py-4 rounded-xl font-black uppercase tracking-widest transition-all">Sign In</button>
         </form>
       </div>
     );
@@ -269,20 +269,20 @@ export default function AdminPage() {
       <aside className="w-72 shrink-0 bg-[#0d091d] border-r border-white/5 flex flex-col p-6 overflow-y-auto">
         <div className="mb-10 px-2 flex items-center gap-3">
           <div className="bg-purple-500/20 p-2.5 rounded-xl border border-purple-500/30"><span className='text-lg'>🛡️</span></div>
-          <h1 className="text-xl font-[900] uppercase tracking-tighter italic">Trung tâm Điều hành</h1>
+          <h1 className="text-xl font-[900] uppercase tracking-tighter italic">Operations Center</h1>
         </div>
         <div className="space-y-1.5 flex-1">
           {[
-            { id: 'dashboard',  label: 'Bảng Điều khiển' },
-            { id: 'deposits',  label: 'Nạp tiền' },
-            { id: 'withdrawals',  label: 'Rút tiền' },
-            { id: 'kyc',  label: 'Duyệt KYC' },
-            { id: 'p2p_disputes',  label: 'Tranh chấp P2P' },
-            { id: 'users',  label: 'Người chơi' },
-            { id: 'market',  label: 'Chợ' },
-            { id: 'giftcodes',  label: 'Mã quà tặng' },
-            { id: 'broadcast',  label: 'Thông báo' },
-            { id: 'settings',  label: 'Cài đặt' },
+            { id: 'dashboard',  label: 'Dashboard' },
+            { id: 'deposits',  label: 'Deposits' },
+            { id: 'withdrawals',  label: 'Withdrawals' },
+            { id: 'kyc',  label: 'KYC Approvals' },
+            { id: 'p2p_disputes',  label: 'P2P Disputes' },
+            { id: 'users',  label: 'Players' },
+            { id: 'market',  label: 'Market' },
+            { id: 'giftcodes',  label: 'Gift Codes' },
+            { id: 'broadcast',  label: 'Broadcast' },
+            { id: 'settings',  label: 'Settings' },
           ].map(btn => (
             <button key={btn.id} onClick={() => setActiveTab(btn.id as AdminTab)} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl font-bold text-[12px] tracking-widest uppercase transition-all ${activeTab === btn.id ? 'bg-purple-600 text-white shadow-lg' : 'text-gray-500 hover:bg-white/5 hover:text-gray-300'}`}>
                {btn.label}
@@ -304,8 +304,8 @@ export default function AdminPage() {
           {activeTab === 'market' && (
             <div className="flex gap-4 items-center bg-[#1a1235] p-2 rounded-xl border border-white/5 shadow-xl">
               <span className='text-lg'>🔍</span>
-              <input type="number" onKeyDown={blockBadKeys} placeholder="Giá tối thiểu" value={marketMin} onChange={e => { validatePositive(e.target.value, setMarketMin); setMarketPage(1); }} className="w-24 bg-[#0d091d] border border-white/5 rounded-lg px-3 py-2 text-xs font-bold outline-none" />
-              <input type="number" onKeyDown={blockBadKeys} placeholder="Giá tối đa" value={marketMax} onChange={e => { validatePositive(e.target.value, setMarketMax); setMarketPage(1); }} className="w-24 bg-[#0d091d] border border-white/5 rounded-lg px-3 py-2 text-xs font-bold outline-none" />
+              <input type="number" onKeyDown={blockBadKeys} placeholder="Min Price" value={marketMin} onChange={e => { validatePositive(e.target.value, setMarketMin); setMarketPage(1); }} className="w-24 bg-[#0d091d] border border-white/5 rounded-lg px-3 py-2 text-xs font-bold outline-none" />
+              <input type="number" onKeyDown={blockBadKeys} placeholder="Max Price" value={marketMax} onChange={e => { validatePositive(e.target.value, setMarketMax); setMarketPage(1); }} className="w-24 bg-[#0d091d] border border-white/5 rounded-lg px-3 py-2 text-xs font-bold outline-none" />
               <button onClick={() => {setMarketMin(''); setMarketMax(''); setMarketPage(1);}} className="p-2 text-gray-500 hover:text-white"><span className='text-lg'>✕</span></button>
             </div>
           )}
@@ -320,22 +320,22 @@ export default function AdminPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   <div className="bg-[#0d091d] p-6 rounded-2xl border border-white/5 flex flex-col gap-2 relative overflow-hidden shadow-xl">
                     <div className="absolute top-0 right-0 p-4 opacity-5"><span className='text-lg'>👥</span></div>
-                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Tổng người chơi</span>
+                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Total Players</span>
                     <span className="text-4xl font-black text-white z-10">{dashboardStats.totalUsers}</span>
                   </div>
                   <div className="bg-[#0d091d] p-6 rounded-2xl border border-white/5 flex flex-col gap-2 relative overflow-hidden shadow-xl">
                     <div className="absolute top-0 right-0 p-4 opacity-5"><span className='text-lg'>💲</span></div>
-                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Tổng doanh thu</span>
+                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Total Revenue</span>
                     <span className="text-4xl font-black text-green-400 z-10">${parseFloat(dashboardStats.totalDeposits).toFixed(2)}</span>
                   </div>
                   <div className="bg-[#0d091d] p-6 rounded-2xl border border-white/5 flex flex-col gap-2 relative overflow-hidden shadow-xl">
                     <div className="absolute top-0 right-0 p-4 opacity-5"><span className='text-lg'>🏦</span></div>
-                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Tổng rút tiền</span>
+                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Total Withdrawals</span>
                     <span className="text-4xl font-black text-red-400 z-10">${parseFloat(dashboardStats.totalWithdrawals).toFixed(2)}</span>
                   </div>
                   <div className="bg-[#0d091d] p-6 rounded-2xl border border-white/5 flex flex-col gap-2 relative overflow-hidden shadow-xl">
                     <div className="absolute top-0 right-0 p-4 opacity-5"><span className='text-lg'>🕒</span></div>
-                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Yêu cầu chờ duyệt</span>
+                    <span className="text-gray-400 font-black uppercase text-[10px] tracking-widest z-10">Pending Requests</span>
                     <div className="flex items-center gap-4 mt-1 z-10">
                       <div className="flex items-center gap-1.5 text-yellow-500"><span className='text-lg'>↘️</span> <span className="font-black text-2xl">{dashboardStats.pendingDeposits}</span></div>
                       <div className="flex items-center gap-1.5 text-orange-500"><span className='text-lg'>↗️</span> <span className="font-black text-2xl">{dashboardStats.pendingWithdrawals}</span></div>
@@ -345,7 +345,7 @@ export default function AdminPage() {
 
                 {/* Chart Area */}
                 <div className="bg-[#0d091d] p-6 rounded-2xl border border-white/5 shadow-xl">
-                  <h3 className="text-xl font-black uppercase italic tracking-tighter mb-6">Tổng quan doanh thu (7 ngày qua)</h3>
+                  <h3 className="text-xl font-black uppercase italic tracking-tighter mb-6">Revenue Overview (Last 7 Days)</h3>
                   <div className="h-[300px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={dashboardStats.chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
@@ -375,7 +375,7 @@ export default function AdminPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#201545] text-[10px] uppercase tracking-widest text-gray-400 font-black">
-                    <th className="p-5">Người dùng</th><th className="p-5">Số tiền</th><th className="p-5">Phương thức</th><th className="p-5">Bằng chứng</th><th className="p-5">Trạng thái</th><th className="p-5 text-right">Hành động</th>
+                    <th className="p-5">User</th><th className="p-5">Amount</th><th className="p-5">Method</th><th className="p-5">Proof</th><th className="p-5">Status</th><th className="p-5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5 font-bold">
@@ -386,13 +386,16 @@ export default function AdminPage() {
                         <div><p className="text-sm">{dep.username}</p><p className="text-[10px] text-gray-500 font-mono">{dep.steam_id}</p></div>
                       </td>
                       <td className="p-5 text-green-400 font-black text-lg">${dep.amount}</td>
-                      <td className="p-5 text-xs text-purple-400 uppercase">{dep.method}</td>
-                      <td className="p-5"><a href={`${API_BASE}${dep.proof_url}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-blue-400 text-xs font-black uppercase"><span className='text-lg'>🔗</span> XEM</a></td>
+                      <td className="p-5">
+                        <span className="text-xs text-purple-400 uppercase font-black block">{dep.method}</span>
+                        {dep.memo && <span className="text-[11px] text-gray-400 font-mono tracking-wider block mt-0.5">{dep.memo}</span>}
+                      </td>
+                      <td className="p-5"><a href={`${API_BASE}${dep.proof_url}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-blue-400 text-xs font-black uppercase"><span className='text-lg'>🔗</span> VIEW</a></td>
                       <td className="p-5"><span className={`text-[10px] px-3 py-1 rounded-full uppercase ${dep.status === 'pending' ? 'bg-yellow-500/10 text-yellow-500' : dep.status === 'approved' ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>{dep.status}</span></td>
                       <td className="p-5 text-right space-x-2">
                         {dep.status === 'pending' && (
-                          <><button onClick={() => handleActionDeposit(dep.id, 'approve')} className="bg-green-500 text-black px-4 py-2 rounded-lg text-[10px] font-black">Duyệt</button>
-                          <button onClick={() => handleActionDeposit(dep.id, 'reject')} className="bg-red-500 text-white px-4 py-2 rounded-lg text-[10px] font-black">Từ chối</button></>
+                          <><button onClick={() => handleActionDeposit(dep.id, 'approve')} className="bg-green-500 text-black px-4 py-2 rounded-lg text-[10px] font-black">Approve</button>
+                          <button onClick={() => handleActionDeposit(dep.id, 'reject')} className="bg-red-500 text-white px-4 py-2 rounded-lg text-[10px] font-black">Reject</button></>
                         )}
                       </td>
                     </tr>
@@ -406,7 +409,7 @@ export default function AdminPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#201545] text-[10px] uppercase tracking-widest text-gray-400">
-                    <th className="p-5">Người dùng</th><th className="p-5">Số tiền</th><th className="p-5">Chi tiết tài khoản</th><th className="p-5">Trạng thái</th><th className="p-5 text-right">Hành động</th>
+                    <th className="p-5">User</th><th className="p-5">Amount</th><th className="p-5">Account Details</th><th className="p-5">Status</th><th className="p-5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5 font-bold">
@@ -418,8 +421,8 @@ export default function AdminPage() {
                       <td className="p-5"><span className={`text-[10px] px-3 py-1 rounded-full uppercase ${w.status === 'pending' ? 'bg-yellow-500/10 text-yellow-500' : w.status === 'approved' ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>{w.status}</span></td>
                       <td className="p-5 text-right">
                         {w.status === 'pending' && (
-                          <><button onClick={() => handleActionWithdraw(w.id, 'approve')} className="bg-green-500 text-black px-4 py-2 rounded-lg text-[10px] font-black mr-2 uppercase">Đã trả</button>
-                          <button onClick={() => handleActionWithdraw(w.id, 'reject')} className="bg-red-500 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase">Từ chối</button></>
+                          <><button onClick={() => handleActionWithdraw(w.id, 'approve')} className="bg-green-500 text-black px-4 py-2 rounded-lg text-[10px] font-black mr-2 uppercase">Paid</button>
+                          <button onClick={() => handleActionWithdraw(w.id, 'reject')} className="bg-red-500 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase">Reject</button></>
                         )}
                       </td>
                     </tr>
@@ -437,7 +440,7 @@ export default function AdminPage() {
                       <img src={req.avatar_url} className="w-12 h-12 rounded-xl border border-white/10" alt="" />
                       <div>
                         <h4 className="font-bold text-white text-lg">{req.username}</h4>
-                        <span className="text-[9px] bg-yellow-500/20 text-yellow-500 px-2 py-0.5 rounded uppercase font-black tracking-widest border border-yellow-500/30">CHỜ DUYỆT</span>
+                        <span className="text-[9px] bg-yellow-500/20 text-yellow-500 px-2 py-0.5 rounded uppercase font-black tracking-widest border border-yellow-500/30">PENDING</span>
                       </div>
                     </div>
                     
@@ -447,7 +450,7 @@ export default function AdminPage() {
                         <img src={`${API_BASE}${req.kyc_document_url}`} className="max-h-full object-contain" alt="Front" />
                         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                           <a href={`${API_BASE}${req.kyc_document_url}`} target="_blank" rel="noreferrer" className="bg-purple-600 text-white px-3 py-1.5 rounded font-bold text-[10px] uppercase flex items-center gap-1">
-                            <span className='text-lg'>🔗</span> Mặt trước
+                            <span className='text-lg'>🔗</span> Front Side
                           </a>
                         </div>
                       </div>
@@ -457,7 +460,7 @@ export default function AdminPage() {
                         <img src={`${API_BASE}${req.kyc_document_back_url}`} className="max-h-full object-contain" alt="Back" />
                         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                           <a href={`${API_BASE}${req.kyc_document_back_url}`} target="_blank" rel="noreferrer" className="bg-purple-600 text-white px-3 py-1.5 rounded font-bold text-[10px] uppercase flex items-center gap-1">
-                            <span className='text-lg'>🔗</span> Mặt sau
+                            <span className='text-lg'>🔗</span> Back Side
                           </a>
                         </div>
                       </div>
@@ -468,13 +471,13 @@ export default function AdminPage() {
                         onClick={() => handleKycAction(req.id, 'approve')}
                         className="flex-1 bg-green-600/20 text-green-500 hover:bg-green-600 hover:text-white py-3 rounded-xl font-black uppercase text-xs transition-all border border-green-500/30 shadow-[0_0_15px_rgba(34,197,94,0.1)] hover:shadow-green-500/30"
                       >
-                        Xác minh danh tính
+                        Approve Identity
                       </button>
                       <button 
                         onClick={() => handleKycAction(req.id, 'reject')}
                         className="flex-1 bg-red-600/20 text-red-500 hover:bg-red-600 hover:text-white py-3 rounded-xl font-black uppercase text-xs transition-all border border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.1)] hover:shadow-red-500/30"
                       >
-                        Từ chối
+                        Reject
                       </button>
                     </div>
                   </div>
@@ -482,7 +485,7 @@ export default function AdminPage() {
                 {kycRequests.length === 0 && (
                   <div className="col-span-full flex flex-col items-center justify-center py-20 text-gray-500">
                     <span className='text-lg'>🛡️</span>
-                    <p className="font-bold uppercase tracking-[0.2em]">Không có yêu cầu KYC nào</p>
+                    <p className="font-bold uppercase tracking-[0.2em]">No pending KYC requests</p>
                   </div>
                 )}
               </div>
@@ -494,10 +497,10 @@ export default function AdminPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#201545] text-[10px] uppercase tracking-widest text-gray-400">
-                    <th className="p-5">Người chơi</th>
-                    <th className="p-5">Thông tin liên hệ</th>
-                    <th className="p-5">Số dư</th>
-                    <th className="p-5 text-right">Điều khiển</th>
+                    <th className="p-5">Player</th>
+                    <th className="p-5">Contact Info</th>
+                    <th className="p-5">Balance</th>
+                    <th className="p-5 text-right">Controls</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5 font-bold">
@@ -568,11 +571,11 @@ export default function AdminPage() {
                               {u.is_email_verified ? (
                                 <span title="Verified"><span className='text-lg'>✓</span></span>
                               ) : (
-                                  <span className="text-[8px] bg-red-500/20 text-red-500 px-1.5 py-0.5 rounded uppercase tracking-tighter" title="Unverified">Chưa xác minh</span>
+                                  <span className="text-[8px] bg-red-500/20 text-red-500 px-1.5 py-0.5 rounded uppercase tracking-tighter" title="Unverified">Unverified</span>
                               )}
                             </div>
                           ) : (
-                            <span className="text-[9px] text-gray-600 font-bold uppercase tracking-widest border border-gray-800 rounded px-1.5 py-0.5 w-max">Không có Email</span>
+                            <span className="text-[9px] text-gray-600 font-bold uppercase tracking-widest border border-gray-800 rounded px-1.5 py-0.5 w-max">No Email</span>
                           )}
                         </div>
                       </td>
@@ -584,8 +587,8 @@ export default function AdminPage() {
                            <span className="inline-block text-[9px] bg-purple-500/10 text-purple-400 border border-purple-500/20 px-3 py-1.5 rounded-lg font-black uppercase tracking-widest select-none">ADMIN</span>
                          ) : (
                            <>
-                             <button onClick={() => handleEditBalance(u.id, u.username)} className="p-2 bg-white/5 text-gray-400 text-[10px] font-black uppercase px-3 rounded-lg hover:text-white transition-colors tracking-widest">Sửa</button>
-                             <button onClick={() => handleToggleBan(u.id, u.username)} className={`${u.is_banned ? 'text-green-500 bg-green-500/10' : 'text-red-500 bg-red-500/10'} p-2 rounded-lg text-[10px] font-black px-4 uppercase tracking-widest transition-all`}>{u.is_banned ? 'Bỏ cấm' : 'Cấm'}</button>
+                             <button onClick={() => handleEditBalance(u.id, u.username)} className="p-2 bg-white/5 text-gray-400 text-[10px] font-black uppercase px-3 rounded-lg hover:text-white transition-colors tracking-widest">Edit</button>
+                             <button onClick={() => handleToggleBan(u.id, u.username)} className={`${u.is_banned ? 'text-green-500 bg-green-500/10' : 'text-red-500 bg-red-500/10'} p-2 rounded-lg text-[10px] font-black px-4 uppercase tracking-widest transition-all`}>{u.is_banned ? 'Unban' : 'Ban'}</button>
                            </>
                          )}
                       </td>
@@ -664,14 +667,14 @@ export default function AdminPage() {
                       onClick={() => setMarketPage(prev => prev - 1)}
                       className="flex items-center gap-2 bg-white/5 text-gray-400 px-6 py-3 rounded-2xl font-black text-[10px] uppercase hover:bg-white/10 hover:text-white disabled:opacity-10 transition-all border border-white/5"
                     >
-                      <span className='text-lg'>⬅️</span> Trước
+                      <span className='text-lg'>⬅️</span> Prev
                     </button>
                     <button 
                       disabled={marketPage === marketTotalPages}
                       onClick={() => setMarketPage(prev => prev + 1)}
                       className="flex items-center gap-2 bg-purple-600 text-white px-6 py-3 rounded-2xl font-black text-[10px] uppercase hover:bg-purple-500 disabled:opacity-10 transition-all shadow-lg shadow-purple-500/20"
                     >
-                      Sau <span className='text-lg'>➡️</span>
+                      Next <span className='text-lg'>➡️</span>
                     </button>
                   </div>
                 </div>
@@ -687,7 +690,7 @@ export default function AdminPage() {
                     <input required type="text" value={newCode} onChange={e => setNewCode(e.target.value.toUpperCase())} placeholder="E.G. FREE50" className="w-full bg-[#130d26] border border-white/10 rounded-xl px-4 py-3.5 text-white font-black uppercase outline-none focus:border-purple-500" />
                   </div>
                   <div className="w-32">
-                    <label className="text-[10px] font-black text-gray-500 uppercase mb-2 block tracking-widest">Lượt dùng tối đa</label>
+                    <label className="text-[10px] font-black text-gray-500 uppercase mb-2 block tracking-widest">Max Uses</label>
                     <input 
                       required type="number" step="1" min="1"
                       value={newMaxUses} 
@@ -697,7 +700,7 @@ export default function AdminPage() {
                     />
                   </div>
                   <div className="w-48">
-                    <label className="text-[10px] font-black text-gray-500 uppercase mb-2 block tracking-widest">Số tiền ($)</label>
+                    <label className="text-[10px] font-black text-gray-500 uppercase mb-2 block tracking-widest">Amount ($)</label>
                     <input 
                       required type="number" step="0.01" 
                       onKeyDown={blockBadKeys} 
@@ -707,14 +710,14 @@ export default function AdminPage() {
                       className="w-full bg-[#130d26] border border-white/10 rounded-xl px-4 py-3.5 text-white font-black outline-none focus:border-purple-500" 
                     />
                   </div>
-                  <button type="submit" className="bg-purple-600 hover:bg-purple-500 px-8 py-3.5 rounded-xl font-black uppercase text-xs tracking-[0.2em] transition-all flex items-center gap-2"><span className='text-lg'>➕</span> Tạo mới</button>
+                  <button type="submit" className="bg-purple-600 hover:bg-purple-500 px-8 py-3.5 rounded-xl font-black uppercase text-xs tracking-[0.2em] transition-all flex items-center gap-2"><span className='text-lg'>➕</span> Create Code</button>
                 </form>
 
                 <div className="bg-[#0d091d] rounded-2xl border border-white/5 overflow-hidden shadow-2xl">
                   <table className="w-full text-left font-bold">
                     <thead>
                       <tr className="bg-[#201545] text-[10px] uppercase tracking-[0.2em] text-gray-400 font-black">
-                        <th className="p-5">Mã khuyến mãi</th><th className="p-5">Giá trị</th><th className="p-5">Trạng thái</th><th className="p-5 text-right font-black">Hành động</th>
+                        <th className="p-5">Promo Code</th><th className="p-5">Value</th><th className="p-5">Status</th><th className="p-5 text-right font-black">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
@@ -724,9 +727,9 @@ export default function AdminPage() {
                           <td className="p-5 text-yellow-500 font-black text-lg">${parseFloat(g.value).toFixed(2)}</td>
                           <td className="p-5">
                             {g.current_uses >= g.max_uses ? (
-                              <div className="flex flex-col"><span className="text-gray-500 text-[9px] font-black uppercase">Hết hạn</span><span className="text-red-400 text-xs font-black">{g.current_uses} / {g.max_uses}</span></div>
+                              <div className="flex flex-col"><span className="text-gray-500 text-[9px] font-black uppercase">Expired</span><span className="text-red-400 text-xs font-black">{g.current_uses} / {g.max_uses}</span></div>
                             ) : (
-                              <div className="flex flex-col"><span className="text-green-500 text-[10px] font-black uppercase tracking-tighter">Hoạt động</span><span className="text-gray-300 text-xs font-black">{g.current_uses} / {g.max_uses} uses</span></div>
+                              <div className="flex flex-col"><span className="text-green-500 text-[10px] font-black uppercase tracking-tighter">Active</span><span className="text-gray-300 text-xs font-black">{g.current_uses} / {g.max_uses} uses</span></div>
                             )}
                           </td>
                           <td className="p-5 text-right"><button onClick={() => handleDeleteCode(g.id)} className="text-gray-500 hover:text-red-500 p-2"><span className='text-lg'>🗑️</span></button></td>
@@ -744,12 +747,12 @@ export default function AdminPage() {
                 <div className="flex items-center gap-4 mb-8 bg-purple-500/5 p-6 rounded-2xl border border-purple-500/10">
                   <span className='text-lg'>📢</span>
                   <div>
-                    <h3 className="text-2xl font-[900] uppercase italic tracking-tighter">Cảnh báo hệ thống</h3>
-                    <p className="text-gray-500 text-xs font-black uppercase tracking-widest">Mục tiêu: Tất cả tài khoản online</p>
+                    <h3 className="text-2xl font-[900] uppercase italic tracking-tighter">System Alert Broadcast</h3>
+                    <p className="text-gray-500 text-xs font-black uppercase tracking-widest">Target: All online players</p>
                   </div>
                 </div>
-                <textarea value={broadcastMsg} onChange={e => setBroadcastMsg(e.target.value)} placeholder="Nhập nội dung thông báo..." className="w-full h-44 bg-[#0d091d] border border-white/10 rounded-2xl p-6 text-white outline-none focus:border-purple-500 transition-all mb-8 font-medium" />
-                <button onClick={sendBroadcast} className="w-full bg-purple-600 hover:bg-purple-500 py-5 rounded-2xl font-black uppercase tracking-[0.3em] active:scale-95 transition-all shadow-xl shadow-purple-500/20">Phát thông báo</button>
+                <textarea value={broadcastMsg} onChange={e => setBroadcastMsg(e.target.value)} placeholder="Enter broadcast message content..." className="w-full h-44 bg-[#0d091d] border border-white/10 rounded-2xl p-6 text-white outline-none focus:border-purple-500 transition-all mb-8 font-medium" />
+                <button onClick={sendBroadcast} className="w-full bg-purple-600 hover:bg-purple-500 py-5 rounded-2xl font-black uppercase tracking-[0.3em] active:scale-95 transition-all shadow-xl shadow-purple-500/20">Send Broadcast</button>
               </div>
             )}
 
@@ -760,7 +763,7 @@ export default function AdminPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#201545] text-[10px] uppercase tracking-widest text-gray-400 font-black">
-                    <th className="p-5">Mã giao dịch</th><th className="p-5">Món đồ</th><th className="p-5">Người bán</th><th className="p-5">Người mua</th><th className="p-5">Giá</th><th className="p-5 text-right">Hành động</th>
+                    <th className="p-5">Trade ID</th><th className="p-5">Item</th><th className="p-5">Seller</th><th className="p-5">Buyer</th><th className="p-5">Price</th><th className="p-5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5 font-bold">
@@ -772,8 +775,8 @@ export default function AdminPage() {
                       <td className="p-5 text-xs text-blue-400">{d.buyer_name}</td>
                       <td className="p-5 text-green-400 font-black">${parseFloat(d.price).toFixed(2)}</td>
                       <td className="p-5 text-right space-x-2">
-                          <button onClick={() => handleResolveDispute(d.id, 'refund_buyer')} className="bg-blue-500 text-white px-4 py-2 rounded-lg text-[10px] font-black mr-2 uppercase">Hoàn tiền Người mua</button>
-                          <button onClick={() => handleResolveDispute(d.id, 'force_payout_seller')} className="bg-purple-500 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase">Thanh toán Người bán</button>
+                          <button onClick={() => handleResolveDispute(d.id, 'refund_buyer')} className="bg-blue-500 text-white px-4 py-2 rounded-lg text-[10px] font-black mr-2 uppercase">Refund Buyer</button>
+                          <button onClick={() => handleResolveDispute(d.id, 'force_payout_seller')} className="bg-purple-500 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase">Payout Seller</button>
                       </td>
                     </tr>
                   ))}
@@ -784,10 +787,10 @@ export default function AdminPage() {
             {/* 8. SETTINGS */}
             {activeTab === 'settings' && (
                <div className="p-10 max-w-md mx-auto">
-                  <h3 className="text-2xl font-black uppercase italic tracking-tighter mb-8 text-center">Thông số hệ thống</h3>
+                  <h3 className="text-2xl font-black uppercase italic tracking-tighter mb-8 text-center">System Settings</h3>
                   <form onSubmit={handleUpdateExchangeRate} className="space-y-8">
                     <div className="bg-[#0d091d] p-8 rounded-3xl border border-white/10">
-                      <label className="block text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-4 text-center">Tỷ giá (1 USD = ? VNĐ)</label>
+                      <label className="block text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-4 text-center">Exchange Rate (1 USD = ? VND)</label>
                       <div className="relative flex items-center justify-center">
                         <span className="text-gray-500 font-black text-4xl mr-3">₫</span>
                         <input 
@@ -798,7 +801,7 @@ export default function AdminPage() {
                         />
                       </div>
                     </div>
-                    <button type="submit" className="w-full bg-purple-600 hover:bg-purple-500 py-5 rounded-2xl font-black uppercase tracking-[0.2em] shadow-lg shadow-purple-500/20 active:scale-95 transition-all">Lưu cài đặt</button>
+                    <button type="submit" className="w-full bg-purple-600 hover:bg-purple-500 py-5 rounded-2xl font-black uppercase tracking-[0.2em] shadow-lg shadow-purple-500/20 active:scale-95 transition-all">Save Settings</button>
                   </form>
                </div>
             )}

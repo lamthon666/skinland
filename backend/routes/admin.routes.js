@@ -45,9 +45,10 @@ router.post('/deposits/:id/approve', requireAdmin, async (req, res) => {
         await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "DEPOSIT", ?, ?)', [rows[0].user_id, `Approved deposit #${req.params.id}`, rows[0].amount]);
         
         await conn.commit();
-        req.io.to(`user_${rows[0].user_id}`).emit('notification', { title: "Deposit Approved!", message: `Deposit added.`, type: 'success' });
+        req.io.to(`user_${rows[0].user_id}`).emit('notification', { title: 'Deposit Successful!', message: `Admin approved your deposit of $${rows[0].amount}.`, type: 'success' });
         req.io.to(`user_${rows[0].user_id}`).emit('force_balance_update');
-        res.json({ success: true, message: `Approved!` });
+        req.io.to(`user_${rows[0].user_id}`).emit('deposit_success', { amount: rows[0].amount });
+        res.json({ success: true, message: `Deposit of $${rows[0].amount} approved successfully!` });
     } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
 
@@ -55,12 +56,13 @@ router.post('/deposits/:id/reject', requireAdmin, async (req, res) => {
     const conn = await pool.getConnection();
     await conn.beginTransaction();
     try {
-        const [rows] = await conn.query('SELECT proof_url FROM deposits WHERE id = ? AND status = "pending" FOR UPDATE', [req.params.id]);
+        const [rows] = await conn.query('SELECT user_id, amount, proof_url FROM deposits WHERE id = ? AND status = "pending" FOR UPDATE', [req.params.id]);
 
         if (rows.length === 0) { await conn.rollback(); return res.status(400).json({ success: false, message: "The application was not found or has already been processed." }); }
 
         await conn.query('UPDATE deposits SET status = "rejected" WHERE id = ?', [req.params.id]);
         await conn.commit();
+        req.io.to(`user_${rows[0].user_id}`).emit('notification', { title: 'Deposit Request Rejected', message: `Your deposit request of $${rows[0].amount} was rejected. Please review your receipt or contact support.`, type: 'error' });
 
         const proofUrl = rows[0].proof_url;
         if (proofUrl) {
@@ -152,7 +154,7 @@ router.post('/users/:id/balance', requireAdmin, async (req, res) => {
         const [targetUser] = await pool.query('SELECT role FROM users WHERE id = ?', [req.params.id]);
         if (targetUser.length === 0) return res.status(404).json({ success: false, message: "User not found" });
         if (targetUser[0].role === 'admin') {
-            return res.status(403).json({ success: false, message: "Không thể chỉnh sửa số dư của tài khoản Admin khác!" });
+            return res.status(403).json({ success: false, message: "Cannot edit balance of another Admin account!" });
         }
         await pool.query('UPDATE users SET balance = balance + ? WHERE id = ?', [amount, req.params.id]);
         res.json({ success: true, message: `Balance modified!` });
@@ -166,7 +168,7 @@ router.post('/users/:id/ban', requireAdmin, async (req, res) => {
         const [targetUser] = await pool.query('SELECT role, is_banned FROM users WHERE id = ?', [req.params.id]);
         if (targetUser.length === 0) return res.status(404).json({ success: false, message: "User not found" });
         if (targetUser[0].role === 'admin') {
-            return res.status(403).json({ success: false, message: "Không thể cấm (ban) tài khoản Admin khác!" });
+            return res.status(403).json({ success: false, message: "Cannot ban another Admin account!" });
         }
         await pool.query('UPDATE users SET is_banned = ? WHERE id = ?', [targetUser[0].is_banned ? 0 : 1, req.params.id]);
         res.json({ success: true, message: `Ban status toggled!` });
@@ -329,7 +331,7 @@ router.post('/bot-trades/:id/approve', requireAdmin, async (req, res) => {
         }
 
         await conn.commit();
-        req.io.to(`user_${trade.user_id}`).emit('notification', { title: "Trade Offer Thành Công", message: `Admin đã xác nhận trade. Đã cộng $${parseFloat(trade.payout_amount).toFixed(2)} vào tài khoản.`, type: "success" });
+        req.io.to(`user_${trade.user_id}`).emit('notification', { title: "Trade Offer Successful", message: `Admin verified trade. Credited $${parseFloat(trade.payout_amount).toFixed(2)} to your balance.`, type: "success" });
         req.io.to(`user_${trade.user_id}`).emit('force_balance_update');
         res.json({ success: true, message: "Approved bot trade!" });
     } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
@@ -345,7 +347,7 @@ router.post('/bot-trades/:id/reject', requireAdmin, async (req, res) => {
 
         await conn.query('UPDATE bot_trades SET status = "rejected" WHERE id = ?', [trade.id]);
 
-        // Hoàn trả lại item vào kho cho user bằng cách xóa khỏi sold_assets
+        // Return item to user inventory by removing from sold_assets
         const items = typeof trade.items === 'string' ? JSON.parse(trade.items) : trade.items;
         const itemIds = items.map(i => i.id);
         if (itemIds.length > 0) {
@@ -353,7 +355,7 @@ router.post('/bot-trades/:id/reject', requireAdmin, async (req, res) => {
         }
 
         await conn.commit();
-        req.io.to(`user_${trade.user_id}`).emit('notification', { title: "Trade Offer Thất Bại", message: `Admin đã hủy trade của bạn do lỗi hoặc không nhận được đồ.`, type: "error" });
+        req.io.to(`user_${trade.user_id}`).emit('notification', { title: "Trade Offer Cancelled", message: `Admin cancelled your trade due to an error or missing items.`, type: "error" });
         res.json({ success: true, message: "Rejected bot trade and returned items!" });
     } catch (e) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
@@ -385,7 +387,7 @@ router.post('/p2p-disputes/:id/resolve', requireAdmin, async (req, res) => {
             await conn.query('UPDATE p2p_trades SET status = "cancelled" WHERE id = ?', [trade.id]);
             await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [trade.price, trade.price, trade.buyer_id]);
             await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "REFUND", ?, ?)', [trade.buyer_id, `Refund P2P: ${trade.item_name}`, trade.price]);
-            req.io.to(`user_${trade.buyer_id}`).emit('notification', { title: "Tranh chấp P2P", message: `Admin đã hoàn tiền cho bạn (Giao dịch: ${trade.item_name})`, type: "success" });
+            req.io.to(`user_${trade.buyer_id}`).emit('notification', { title: "P2P Dispute Resolved", message: `Admin refunded your payment for ${trade.item_name}`, type: "success" });
             req.io.to(`user_${trade.buyer_id}`).emit('force_balance_update');
         } else if (action === 'force_payout_seller') {
             const sellerReceive = trade.price * 0.95;
@@ -393,7 +395,7 @@ router.post('/p2p-disputes/:id/resolve', requireAdmin, async (req, res) => {
             await conn.query('UPDATE users SET balance = balance + ?, withdrawable_balance = withdrawable_balance + ? WHERE id = ?', [sellerReceive, sellerReceive, trade.seller_id]);
             await conn.query('INSERT INTO transactions (user_id, type, item_name, amount) VALUES (?, "P2P_SOLD", ?, ?)', [trade.seller_id, `Sold: ${trade.item_name}`, sellerReceive]);
             await conn.query('INSERT INTO sold_assets (asset_id, user_id) VALUES (?, ?)', [trade.asset_id, trade.seller_id]);
-            req.io.to(`user_${trade.seller_id}`).emit('notification', { title: "Tranh chấp P2P", message: `Admin đã chuyển tiền cho bạn (Giao dịch: ${trade.item_name})`, type: "success" });
+            req.io.to(`user_${trade.seller_id}`).emit('notification', { title: "P2P Dispute Resolved", message: `Admin released funds to your account for ${trade.item_name}`, type: "success" });
             req.io.to(`user_${trade.seller_id}`).emit('force_balance_update');
         }
 

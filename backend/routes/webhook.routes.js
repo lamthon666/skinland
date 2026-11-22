@@ -69,17 +69,17 @@ router.post('/sepay', async (req, res) => {
             // Ghi log giao dịch (Có lưu referenceCode)
             await conn.query(
                 'INSERT INTO transactions (user_id, type, item_name, amount, reference_id) VALUES (?, ?, ?, ?, ?)',
-                [userId, 'DEPOSIT', 'Nạp tiền qua Chuyển Khoản (Auto)', usdAmount, referenceCode]
+                [userId, 'DEPOSIT', 'Bank Transfer Deposit (Auto)', usdAmount, referenceCode]
             );
 
             await conn.commit();
-            console.log(`[Webhook] Đã cộng thành công ${usdAmount}$ cho User ${userId}.`);
+            console.log(`[Webhook] Successfully credited $${usdAmount} to User ${userId}.`);
             
-            // Gửi realtime notification nếu user đang online
+            // Send realtime notification if user is online
             if (req.io) {
                 req.io.to(`user_${userId}`).emit('notification', {
-                    title: 'Nạp tiền thành công!',
-                    message: `Bạn vừa được cộng $${usdAmount} vào tài khoản qua Ngân hàng.`,
+                    title: 'Deposit Successful!',
+                    message: `You received $${usdAmount} in your account via Bank Transfer.`,
                     type: 'success'
                 });
                 req.io.to(`user_${userId}`).emit('force_balance_update');

@@ -55,26 +55,26 @@ const Navbar: React.FC = () => {
           </Link>
         </div>
 
-        {/* --- MENU CHÍNH --- */}
+        {/* --- MAIN MENU --- */}
         <div className="absolute left-1/2 -translate-x-1/2 hidden lg:flex items-center gap-12 font-[800] text-[14px] tracking-[0.2em] uppercase">
-          <Link to="/sell" className="nav-link-animated text-white hover:text-purple-400 transition-colors py-1">BÁN ĐỒ</Link>
-          <Link to="/buy" className="nav-link-animated text-white hover:text-purple-400 transition-colors py-1">MUA ĐỒ</Link>
-          <Link to="/reviews" className="nav-link-animated text-white hover:text-purple-400 transition-colors py-1">ĐÁNH GIÁ</Link>
+          <Link to="/sell" className="nav-link-animated text-white hover:text-purple-400 transition-colors py-1">SELL</Link>
+          <Link to="/buy" className="nav-link-animated text-white hover:text-purple-400 transition-colors py-1">BUY</Link>
+          <Link to="/reviews" className="nav-link-animated text-white hover:text-purple-400 transition-colors py-1">REVIEWS</Link>
 
-          {/* NÚT GIFTCODES */}
+          {/* GIFTCODES BUTTON */}
           <button
             onClick={() => setIsRedeemOpen(true)}
             className="flex items-center gap-2 text-[#ffb444] hover:text-white hover:scale-110 transition-all active:scale-95"
           >
             <span className="text-lg">🎁</span>
-            <span className="font-black">GIFTCODES</span>
+            <span className="font-black">GIFT CODES</span>
           </button>
         </div>
 
-        {/* --- CỤM GIỎ HÀNG & USER --- */}
+        {/* --- CART & USER CONTROLS --- */}
         <div className="flex items-center gap-6 relative">
 
-          {/* DROPDOWN GIỎ HÀNG */}
+          {/* CART DROPDOWN */}
           <div
             className="relative h-[80px] flex items-center group"
             onMouseEnter={() => setIsCartOpen(true)}
@@ -84,7 +84,7 @@ const Navbar: React.FC = () => {
               onClick={() => navigate('/cart')}
               className="flex items-center gap-3 bg-white text-[#6b21a8] hover:bg-gray-100 px-7 py-3 rounded-xl font-[900] transition shadow-[0_0_25px_rgba(255,255,255,0.2)] h-[50px] relative z-[110]"
             >
-              <span className="text-[12px] tracking-widest uppercase">Giỏ</span>
+              <span className="text-[12px] tracking-widest uppercase">Cart</span>
               <span className="text-[19px] tracking-tight">${cartTotal.toFixed(2)}</span>
               {cartItems.length > 0 && (
                 <span className="absolute -top-2 -right-2 bg-red-600 text-white text-[11px] w-7 h-7 flex items-center justify-center rounded-full border-2 border-[#171033] font-black animate-bounce">
@@ -93,13 +93,13 @@ const Navbar: React.FC = () => {
               )}
             </button>
 
-            {/* Dropdown giỏ hàng */}
+            {/* Cart dropdown menu */}
             <div className={`absolute top-[70px] right-0 w-[450px] bg-[#1a113a] rounded-2xl border-2 border-purple-500/40 shadow-[0_50px_100px_rgba(0,0,0,0.9)] transition-all duration-300 origin-top-right overflow-hidden z-[120]
               ${isCartOpen ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 -translate-y-5 pointer-events-none'}`}>
               <div className="flex items-center justify-between p-7 border-b border-white/10 bg-[#23174d]">
-                <h3 className="text-3xl font-[900] text-white uppercase tracking-tighter">Giỏ hàng của bạn</h3>
+                <h3 className="text-3xl font-[900] text-white uppercase tracking-tighter">Your Cart</h3>
                 <div className="flex items-center gap-6">
-                  <button onClick={() => clearCart()} className="text-[11px] text-purple-300 hover:text-white uppercase font-black tracking-[0.2em] transition">Xóa tất cả</button>
+                  <button onClick={() => clearCart()} className="text-[11px] text-purple-300 hover:text-white uppercase font-black tracking-[0.2em] transition">Clear All</button>
                   <button onClick={() => setIsCartOpen(false)} className="text-gray-400 hover:text-white transition-colors text-2xl font-bold leading-none">✕</button>
                 </div>
               </div>
@@ -122,13 +122,13 @@ const Navbar: React.FC = () => {
                     </div>
                   ))
                 ) : (
-                  <div className="text-center py-24 text-gray-700 font-black uppercase text-sm tracking-[0.3em] opacity-30">Giỏ hàng trống</div>
+                  <div className="text-center py-24 text-gray-700 font-black uppercase text-sm tracking-[0.3em] opacity-30">Cart is empty</div>
                 )}
               </div>
 
               <div className="p-8 border-t border-white/10 bg-[#201545]">
                 <button disabled={cartItems.length === 0} onClick={() => { setIsCartOpen(false); navigate('/cart'); }} className="w-full flex items-center justify-center gap-3 bg-[#6b21a8] hover:bg-[#7e22ce] text-white py-5 rounded-2xl font-[900] text-base tracking-[0.2em] uppercase transition-all shadow-[0_15px_35px_rgba(107,33,168,0.5)] active:scale-[0.97] btn-glow">
-                  Đi đến Thanh toán <span className="text-xl">→</span>
+                  Proceed to Checkout <span className="text-xl">→</span>
                 </button>
               </div>
             </div>
@@ -143,15 +143,15 @@ const Navbar: React.FC = () => {
               <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" className="text-white group-hover:scale-110 transition-transform">
                 <path d="M12 0C5.373 0 0 5.373 0 12c0 4.978 3.042 9.244 7.425 11.085l3.528-5.115a4.264 4.264 0 0 1-2.072-3.141l-2.925.86c-.024-.131-.038-.266-.038-.403 0-1.558 1.263-2.821 2.822-2.821.218 0 .43.025.632.072L12.446 7.6c-.035-.164-.055-.333-.055-.506 0-1.636 1.327-2.963 2.964-2.963 1.636 0 2.963 1.327 2.963 2.963 0 1.637-1.327 2.964-2.963 2.964-.46 0-.895-.107-1.282-.296l-2.85 4.672c.083.212.132.443.132.686 0 1.071-.869 1.94-1.94 1.94a1.942 1.942 0 0 1-1.785-1.189l-2.61.767c.307.973 1.226 1.68 2.308 1.68 1.341 0 2.428-1.087 2.428-2.428 0-.306-.057-.597-.158-.865l2.871-4.707c.367.165.775.26 1.203.26 1.636 0 2.963-1.327 2.963-2.964 0-1.636-1.327-2.963-2.963-2.963-1.637 0-2.964 1.327-2.964 2.963 0 .47.113.913.313 1.306l-3.046 4.887a4.237 4.237 0 0 0-1.71-.365c-2.348 0-4.252 1.904-4.252 4.252 0 .546.104 1.068.293 1.55l-3.834 5.56C3.04 19.864 0 16.273 0 12 0 5.373 5.373 0 12 0z" />
               </svg>
-              <span className="tracking-widest uppercase text-[12px]">Đăng nhập</span>
+              <span className="tracking-widest uppercase text-[12px]">Sign In</span>
             </button>
           ) : (
             <div className="flex items-center gap-4">
 
-              {/* === COMPONENT CHUÔNG THÔNG BÁO === */}
+              {/* === NOTIFICATION BELL === */}
               <NotificationBell userId={user?.id} />
 
-              {/* BALANCE BOX -> MỞ DEPOSIT MODAL */}
+              {/* BALANCE BOX -> OPEN DEPOSIT MODAL */}
               <div
                 onClick={() => setIsDepositOpen(true)}
                 className="flex items-center gap-3 bg-[#7e22ce] hover:bg-[#6b21a8] text-white px-5 py-3 rounded-xl font-[900] transition shadow-lg h-[50px] cursor-pointer group"
@@ -188,35 +188,35 @@ const Navbar: React.FC = () => {
                   </div>
 
                   <div className="p-2 flex flex-col gap-1">
-                    {/* NÚT PROFILE */}
+                    {/* PROFILE BUTTON */}
                     <Link to="/profile" onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase">
-                      <span className="text-purple-400 text-[8px]">●</span> Hồ sơ
+                      <span className="text-purple-400 text-[8px]">●</span> Profile
                     </Link>
 
                     {user?.role === 'admin' && (
                       <Link to="/admin" onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-3 p-3 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 rounded-xl transition-colors text-purple-300 hover:text-white font-[800] text-sm uppercase shadow-sm">
-                        <span className="text-purple-400 text-[8px]">●</span> Chế độ Admin
+                        <span className="text-purple-400 text-[8px]">●</span> Admin Panel
                       </Link>
                     )}
 
                     <Link to="/sell" onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase">
-                      <span className="text-cyan-400 text-[8px]">●</span> Kho đồ
+                      <span className="text-cyan-400 text-[8px]">●</span> Inventory
                     </Link>
 
                     <button
                       onClick={() => { setIsWithdrawOpen(true); setIsUserMenuOpen(false); }}
                       className="w-full flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase text-left"
                     >
-                      <span className="text-green-400 text-[8px]">●</span> Rút tiền
+                      <span className="text-green-400 text-[8px]">●</span> Withdraw
                     </button>
 
                     <Link to="/history" onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-gray-300 hover:text-white font-[800] text-sm uppercase">
-                      <span className="text-yellow-400 text-[8px]">●</span> Lịch sử
+                      <span className="text-yellow-400 text-[8px]">●</span> History
                     </Link>
 
                     <div className="h-[1px] bg-white/10 my-1 mx-2"></div>
                     <button onClick={handleLogout} className="w-full flex items-center gap-3 p-3 hover:bg-red-500/10 rounded-xl transition-colors text-red-400 font-[800] text-sm uppercase text-left">
-                      <span className="text-red-400 text-[8px]">●</span> Đăng xuất
+                      <span className="text-red-400 text-[8px]">●</span> Sign Out
                     </button>
                   </div>
                 </div>
@@ -226,13 +226,13 @@ const Navbar: React.FC = () => {
         </div>
       </nav>
 
-      {/* COMPONENT POPUP REDEEM CODE */}
+      {/* REDEEM CODE POPUP MODAL */}
       <RedeemCode isOpen={isRedeemOpen} onClose={() => setIsRedeemOpen(false)} />
 
-      {/* COMPONENT POPUP NẠP TIỀN */}
+      {/* DEPOSIT POPUP MODAL */}
       <DepositModal isOpen={isDepositOpen} onClose={() => setIsDepositOpen(false)} />
 
-      {/* COMPONENT POPUP RÚT TIỀN */}
+      {/* WITHDRAW POPUP MODAL */}
       <WithdrawModal
         isOpen={isWithdrawOpen}
         onClose={() => setIsWithdrawOpen(false)}

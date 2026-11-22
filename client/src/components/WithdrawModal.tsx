@@ -120,12 +120,12 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
       finalDetails = `CRYPTO: ${cryptoNetwork} | ADDR: ${cryptoAddress}`;
     }
 
-    // ĐÃ CẬP NHẬT: Gắn thông tin thực nhận vào cuối chuỗi details để gửi cho Admin
+    // Append actual payout info to details string for Admin review
     finalDetails += ` || DEDUCTED: $${numAmount.toFixed(2)} | PAYOUT: $${receiveAmount.toFixed(2)} (Fee: ${config.feePercent * 100}%)`;
 
     setIsSubmitting(true);
     try {
-      // Đảm bảo ở đây gọi đúng IP server của bạn
+      // Send withdrawal request to backend
       const res = await fetch(`${API_BASE}/api/withdraw`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -165,7 +165,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
         
         {/* SIDEBAR METHODS */}
         <div className="w-full md:w-[320px] bg-[#100a1d] p-6 border-r border-white/5 overflow-y-auto">
-          <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-4">Phương thức thanh toán</h3>
+          <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-4">Payment Method</h3>
           <div className="grid grid-cols-2 gap-3">
             {[
               { id: 'bank', symbol: <span className="text-xl">🏦</span>, label: 'Bank', fee: '1%' },
@@ -180,8 +180,8 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
                 onClick={() => setMethod(m.id as any)}
                 className={`relative h-20 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all ${method === m.id ? 'bg-purple-600/20 border-purple-500 text-white' : 'bg-[#150d26] border-white/5 text-gray-500 hover:text-gray-300'}`}
               >
-                {/* Badge báo % phí trên icon */}
-                <span className="absolute top-1 right-1 text-[8px] font-black bg-white/10 px-1.5 py-0.5 rounded text-gray-400">Phí {m.fee}</span>
+                {/* Fee badge */}
+                <span className="absolute top-1 right-1 text-[8px] font-black bg-white/10 px-1.5 py-0.5 rounded text-gray-400">Fee {m.fee}</span>
                 {m.symbol}
                 <span className="text-[9px] font-black uppercase tracking-widest">{m.label}</span>
               </button>
@@ -192,13 +192,13 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
         {/* FORM CONTENT */}
         <div className="flex-1 flex flex-col bg-[#140b20]">
           <div className="flex justify-between items-center p-6">
-            <h2 className="text-xl font-black uppercase tracking-tighter italic">Chi tiết Rút tiền</h2>
+            <h2 className="text-xl font-black uppercase tracking-tighter italic">Withdrawal Details</h2>
             <button onClick={onClose} className="text-gray-500 hover:text-white text-2xl font-bold leading-none">✕</button>
           </div>
 
           <form onSubmit={handleSubmit} className="p-8 pt-0 overflow-y-auto custom-scrollbar space-y-6">
             <div>
-              <label className="block text-[11px] font-black text-gray-500 uppercase mb-2">Số tiền muốn rút</label>
+              <label className="block text-[11px] font-black text-gray-500 uppercase mb-2">Withdrawal Amount</label>
               <div className="bg-[#100a1d] rounded-xl p-4 flex items-center border border-white/5 focus-within:border-purple-500 transition-all">
                 <span className={`text-3xl font-mono mr-2 ${isOverBalance ? 'text-red-500' : 'text-green-400'}`}>$</span>
                 <input 
@@ -207,15 +207,15 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
                   className={`w-full bg-transparent font-mono text-3xl outline-none ${isOverBalance ? 'text-red-500' : 'text-green-400'}`}
                 />
               </div>
-              {isOverBalance && <p className="text-red-500 text-[9px] font-black mt-2 uppercase tracking-widest">Vượt quá số dư có thể rút</p>}
-              {isAmountError && <p className="text-red-500 text-[9px] font-black mt-2 uppercase tracking-widest">Rút tối thiểu là ${config.min}</p>}
+              {isOverBalance && <p className="text-red-500 text-[9px] font-black mt-2 uppercase tracking-widest">Exceeds withdrawable balance</p>}
+              {isAmountError && <p className="text-red-500 text-[9px] font-black mt-2 uppercase tracking-widest">Minimum withdrawal is ${config.min}</p>}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="bg-black/20 p-4 rounded-xl border border-white/5">
-                <StatRow label="Có thể rút" value={`$${withdrawable.toFixed(2)}`} valueColor="text-blue-400"/>
-                <StatRow label="Phí giao dịch" hint={`${config.feePercent * 100}% số tiền rút`} value={`$${transactionFee.toFixed(2)}`} valueColor="text-red-400"/>
-                <StatRow label="Tổng nhận" value={`$${receiveAmount.toFixed(2)}`} valueColor="text-green-400"/>
+                <StatRow label="Withdrawable" value={`$${withdrawable.toFixed(2)}`} valueColor="text-blue-400"/>
+                <StatRow label="Transaction Fee" hint={`${config.feePercent * 100}% of withdrawal`} value={`$${transactionFee.toFixed(2)}`} valueColor="text-red-400"/>
+                <StatRow label="You Receive" value={`$${receiveAmount.toFixed(2)}`} valueColor="text-green-400"/>
               </div>
               
               <div className="space-y-3">
@@ -227,7 +227,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
                       value={firstName} 
                       onChange={e => setFirstName(e.target.value.replace(/\d/g, ''))} 
                       required 
-                      placeholder="TÊN" 
+                      placeholder="FIRST NAME" 
                       className="w-full bg-[#100a1d] border border-white/5 rounded-lg p-3 text-[11px] uppercase outline-none focus:border-purple-500" 
                     />
                     <input 
@@ -235,7 +235,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
                       value={lastName} 
                       onChange={e => setLastName(e.target.value.replace(/\d/g, ''))} 
                       required 
-                      placeholder="HỌ" 
+                      placeholder="LAST NAME" 
                       className="w-full bg-[#100a1d] border border-white/5 rounded-lg p-3 text-[11px] uppercase outline-none focus:border-purple-500" 
                     />
                   </div>
@@ -249,7 +249,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
                       <option value="MBBank">MB Bank</option>
                       <option value="ACB">ACB Bank</option>
                     </select>
-                    <input type="text" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} required placeholder="SỐ TÀI KHOẢN" className="w-full bg-[#100a1d] border border-white/5 rounded-lg p-3 text-[11px] outline-none focus:border-purple-500" />
+                    <input type="text" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} required placeholder="ACCOUNT NUMBER" className="w-full bg-[#100a1d] border border-white/5 rounded-lg p-3 text-[11px] outline-none focus:border-purple-500" />
                   </>
                 )}
 
@@ -261,7 +261,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
                       onChange={handleCardNumberChange} 
                       maxLength={19}
                       required 
-                      placeholder="SỐ THẺ (16 SỐ)" 
+                      placeholder="CARD NUMBER (16 DIGITS)" 
                       className="w-full bg-[#100a1d] border border-white/5 rounded-lg p-3 text-[11px] font-mono outline-none focus:border-purple-500" 
                     />
                     <div className="flex gap-2">
@@ -288,7 +288,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
                 )}
 
                 {(method === 'skrill' || method === 'neteller') && (
-                  <input type="email" value={walletEmail} onChange={e => setWalletEmail(e.target.value)} required placeholder="EMAIL VÍ" className="w-full bg-[#100a1d] border border-white/5 rounded-lg p-3 text-[11px] outline-none focus:border-purple-500" />
+                  <input type="email" value={walletEmail} onChange={e => setWalletEmail(e.target.value)} required placeholder="WALLET EMAIL" className="w-full bg-[#100a1d] border border-white/5 rounded-lg p-3 text-[11px] outline-none focus:border-purple-500" />
                 )}
 
                 {method === 'crypto' && (
@@ -298,7 +298,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
                       <option value="BTC">Bitcoin (BTC)</option>
                       <option value="LTC">Litecoin (LTC)</option>
                     </select>
-                    <input type="text" value={cryptoAddress} onChange={e => setCryptoAddress(e.target.value)} required placeholder="ĐỊA CHỈ VÍ" className="w-full bg-[#100a1d] border border-white/5 rounded-lg p-3 text-[11px] font-mono outline-none focus:border-purple-500" />
+                    <input type="text" value={cryptoAddress} onChange={e => setCryptoAddress(e.target.value)} required placeholder="WALLET ADDRESS" className="w-full bg-[#100a1d] border border-white/5 rounded-lg p-3 text-[11px] font-mono outline-none focus:border-purple-500" />
                   </>
                 )}
               </div>
@@ -309,12 +309,12 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose, user, on
               disabled={isSubmitting || isAmountError || isOverBalance || !amount}
               className="w-full bg-purple-600 hover:bg-purple-500 disabled:bg-gray-800 disabled:text-gray-500 py-4 rounded-xl font-black uppercase tracking-widest transition-all shadow-lg shadow-purple-500/10"
             >
-              {isSubmitting ? 'Đang xử lý...' : 'Yêu cầu Rút tiền'}
+              {isSubmitting ? 'Processing...' : 'Request Withdrawal'}
             </button>
 
             <div className="flex gap-2 p-4 bg-orange-500/5 border border-orange-500/10 rounded-xl">
               <span className="text-orange-500 shrink-0 mt-0.5 font-bold">⚠</span>
-              <p className="text-[10px] text-gray-500 font-medium">Vui lòng đảm bảo thông tin thanh toán là chính xác. Sai thông tin có thể dẫn đến mất tiền vĩnh viễn.</p>
+              <p className="text-[10px] text-gray-500 font-medium">Please ensure payment details are accurate. Incorrect information may lead to permanent loss of funds.</p>
             </div>
           </form>
         </div>

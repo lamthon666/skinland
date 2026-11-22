@@ -297,69 +297,69 @@ router.get('/notifications', async (req, res) => {
     try {
         const notifs = [];
 
-        // 1. Giao dịch tiền tệ (mua bán, nạp tiền, rút tiền)
+        // 1. Currency transactions (buy, sell, deposit, withdraw)
         const [txRows] = await pool.query(
             'SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 20', [userId]
         );
         for (const tx of txRows) {
-            let title = 'Giao dịch';
+            let title = 'Transaction';
             let message = `${tx.item_name}`;
             let type = 'info';
             let actionUrl = '/history';
             if (tx.type === 'BUY') {
-                title = 'Đã mua vật phẩm'; type = 'info'; actionUrl = '/history?tab=p2p';
-                message = `Bạn đã mua ${tx.item_name} với giá $${Math.abs(parseFloat(tx.amount)).toFixed(2)}`;
+                title = 'Item Purchased'; type = 'info'; actionUrl = '/history?tab=p2p';
+                message = `You purchased ${tx.item_name} for $${Math.abs(parseFloat(tx.amount)).toFixed(2)}`;
             } else if (tx.type === 'P2P_SOLD') {
-                title = 'Bán P2P thành công'; type = 'success'; actionUrl = '/history?tab=p2p';
-                message = `${tx.item_name} — Đã cộng $${parseFloat(tx.amount).toFixed(2)} vào tài khoản`;
+                title = 'P2P Sale Successful'; type = 'success'; actionUrl = '/history?tab=p2p';
+                message = `${tx.item_name} — Added $${parseFloat(tx.amount).toFixed(2)} to your balance`;
             } else if (tx.type === 'BID_ESCROW') {
-                title = 'Đặt lệnh mua (Buy Order)'; type = 'info'; actionUrl = '/history?tab=bids';
-                message = `Tạm khóa $${Math.abs(parseFloat(tx.amount)).toFixed(2)} cho lệnh mua`;
+                title = 'Buy Order Placed'; type = 'info'; actionUrl = '/history?tab=bids';
+                message = `Held $${Math.abs(parseFloat(tx.amount)).toFixed(2)} for buy order`;
             } else if (tx.type === 'DEPOSIT' || tx.type === 'PROMO_CODE') {
-                title = 'Nạp tiền thành công'; type = 'success';
-                message = `Đã cộng $${parseFloat(tx.amount).toFixed(2)} vào tài khoản`;
+                title = 'Deposit Successful'; type = 'success';
+                message = `Added $${parseFloat(tx.amount).toFixed(2)} to your balance`;
             } else if (tx.type === 'WITHDRAW') {
-                title = 'Yêu cầu rút tiền'; type = 'info';
-                message = `Yêu cầu rút $${Math.abs(parseFloat(tx.amount)).toFixed(2)} đang chờ duyệt`;
+                title = 'Withdrawal Request'; type = 'info';
+                message = `Withdrawal request for $${Math.abs(parseFloat(tx.amount)).toFixed(2)} is pending approval`;
             }
             notifs.push({ id: `tx_${tx.id}`, title, message, type, time: tx.created_at, read: true, actionUrl });
         }
 
-        // 2. Giao dịch P2P
+        // 2. P2P Trades
         const [p2pRows] = await pool.query(
             `SELECT * FROM p2p_trades WHERE seller_id = ? OR buyer_id = ? ORDER BY created_at DESC LIMIT 15`,
             [userId, userId]
         );
         for (const tr of p2pRows) {
             const isSeller = tr.seller_id === userId;
-            let title = 'Giao dịch P2P';
+            let title = 'P2P Trade';
             let message = `${tr.item_name} — $${parseFloat(tr.price).toFixed(2)}`;
             let type = 'info';
             const actionUrl = '/history?tab=p2p';
             if (tr.status === 'pending_seller') {
-                title = isSeller ? 'Bán P2P thành công - Gửi đồ ngay!' : 'Đã đặt mua P2P - Chờ gửi đồ';
+                title = isSeller ? 'P2P Sale - Send Item Now!' : 'P2P Order Placed - Awaiting Delivery';
                 message = isSeller
-                    ? `Bạn đã bán được ${tr.item_name} với giá $${parseFloat(tr.price).toFixed(2)}. Nhấp để mở Trade URL gửi đồ cho người mua!`
-                    : `Bạn đã mua ${tr.item_name} với giá $${parseFloat(tr.price).toFixed(2)}. Tiền đang tạm giữ trong Escrow, chờ người bán gửi đồ qua Steam.`;
+                    ? `You sold ${tr.item_name} for $${parseFloat(tr.price).toFixed(2)}. Click to open Trade URL and deliver to buyer!`
+                    : `You purchased ${tr.item_name} for $${parseFloat(tr.price).toFixed(2)}. Funds are held in escrow awaiting seller trade offer on Steam.`;
             } else if (tr.status === 'pending_buyer') {
-                title = isSeller ? 'Đã gửi Trade Offer P2P' : 'Người bán đã gửi Trade Offer!';
+                title = isSeller ? 'P2P Trade Offer Sent' : 'Seller Sent Trade Offer!';
                 message = isSeller
-                    ? `Bạn đã báo cáo gửi Trade Offer cho ${tr.item_name}. Đang chờ người mua bấm xác nhận trên sàn.`
-                    : `Người bán đã gửi món đồ ${tr.item_name}. Vui lòng vào Steam chấp nhận Trade và quay lại sàn bấm Đã nhận đồ!`;
+                    ? `You reported sending the trade offer for ${tr.item_name}. Awaiting buyer confirmation on platform.`
+                    : `The seller sent the trade offer for ${tr.item_name}. Please accept on Steam and confirm Item Received!`;
             } else if (tr.status === 'completed') {
-                title = isSeller ? 'Giao dịch P2P hoàn tất - Đã giải ngân' : 'Nhận đồ P2P thành công!';
+                title = isSeller ? 'P2P Trade Completed - Funds Released' : 'P2P Item Received!';
                 type = 'success';
                 message = isSeller
-                    ? `Người mua đã xác nhận. Hệ thống đã giải ngân $${(parseFloat(tr.price) * 0.95).toFixed(2)} (sau phí 5%) vào tài khoản của bạn.`
-                    : `Bạn đã xác nhận nhận thành công ${tr.item_name}. Giao dịch hoàn tất tốt đẹp!`;
+                    ? `Buyer confirmed receipt. Released $${(parseFloat(tr.price) * 0.95).toFixed(2)} (after 5% fee) to your balance.`
+                    : `You confirmed receipt of ${tr.item_name}. Trade completed successfully!`;
             } else if (tr.status === 'disputed') {
-                title = 'Khiếu nại giao dịch P2P (Dispute)'; type = 'warning';
-                message = `Giao dịch ${tr.item_name} đang trong trạng thái khiếu nại. Tiền được giữ an toàn tại Escrow chờ Admin kiểm tra log Steam.`;
+                title = 'P2P Trade Dispute'; type = 'warning';
+                message = `Trade for ${tr.item_name} is under dispute. Escrow funds are safely held while admin investigates Steam logs.`;
             }
             notifs.push({ id: `p2p_${tr.id}_${tr.status}`, title, message, type, time: tr.updated_at || tr.created_at, read: tr.status === 'completed', actionUrl });
         }
 
-        // 3. Bargain / Mặc cả
+        // 3. Bargain / Offers
         try {
             const [bgRows] = await pool.query(
                 `SELECT b.*, s.name as skin_name FROM p2p_bargains b
@@ -371,28 +371,28 @@ router.get('/notifications', async (req, res) => {
             );
             for (const bg of bgRows) {
                 const isBuyer = bg.buyer_id === userId;
-                let title = 'Đề nghị trả giá';
+                let title = 'Price Offer';
                 let message = `${bg.skin_name} — $${parseFloat(bg.bargain_price).toFixed(2)}`;
                 let type = 'info';
                 const actionUrl = '/history?tab=bargains';
                 if (bg.status === 'pending') {
-                    title = isBuyer ? 'Đã gửi trả giá' : 'Có người trả giá mới!';
+                    title = isBuyer ? 'Price Offer Sent' : 'New Price Offer Received!';
                     message = isBuyer
-                        ? `Bạn đề nghị mua ${bg.skin_name} với giá $${parseFloat(bg.bargain_price).toFixed(2)}`
-                        : `Có người đề nghị mua ${bg.skin_name} với giá $${parseFloat(bg.bargain_price).toFixed(2)}`;
+                        ? `You offered to buy ${bg.skin_name} for $${parseFloat(bg.bargain_price).toFixed(2)}`
+                        : `Someone offered to buy ${bg.skin_name} for $${parseFloat(bg.bargain_price).toFixed(2)}`;
                 } else if (bg.status === 'accepted') {
-                    title = isBuyer ? 'Trả giá được chấp nhận!' : 'Đã chấp nhận trả giá';
+                    title = isBuyer ? 'Price Offer Accepted!' : 'Price Offer Accepted';
                     type = 'success';
                     message = isBuyer
-                        ? `Người bán đồng ý giá $${parseFloat(bg.bargain_price).toFixed(2)} cho ${bg.skin_name}!`
-                        : `Bạn đã đồng ý bán ${bg.skin_name} với giá $${parseFloat(bg.bargain_price).toFixed(2)}`;
+                        ? `Seller accepted your offer of $${parseFloat(bg.bargain_price).toFixed(2)} for ${bg.skin_name}!`
+                        : `You accepted the offer of $${parseFloat(bg.bargain_price).toFixed(2)} for ${bg.skin_name}`;
                 } else if (bg.status === 'rejected') {
-                    title = 'Trả giá bị từ chối'; type = 'warning';
-                    message = `Mức giá $${parseFloat(bg.bargain_price).toFixed(2)} cho ${bg.skin_name} bị từ chối`;
+                    title = 'Price Offer Rejected'; type = 'warning';
+                    message = `Offer of $${parseFloat(bg.bargain_price).toFixed(2)} for ${bg.skin_name} was rejected`;
                 }
                 notifs.push({ id: `bg_${bg.id}_${bg.status}`, title, message, type, time: bg.created_at, read: bg.status !== 'pending', actionUrl });
             }
-        } catch (_) { /* Bảng p2p_bargains có thể chưa tồn tại */ }
+        } catch (_) { /* Table p2p_bargains might not exist yet */ }
 
         notifs.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
         res.json({ success: true, notifications: notifs });

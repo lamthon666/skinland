@@ -20,7 +20,7 @@ const WEAPON_CATEGORIES = [
 const SPECIAL_TYPES = [
   { label: 'StatTrak™', value: 'StatTrak', color: '#cf6a32', bg: 'rgba(207,106,50,0.15)' },
   { label: 'Souvenir', value: 'Souvenir', color: '#ffd700', bg: 'rgba(255,215,0,0.15)' },
-  { label: 'Thường (Normal)', value: 'Normal', color: '#00e5ff', bg: 'rgba(0,229,255,0.1)' },
+  { label: 'Normal', value: 'Normal', color: '#00e5ff', bg: 'rgba(0,229,255,0.1)' },
 ];
 
 const EXTERIORS = [
@@ -33,16 +33,16 @@ const EXTERIORS = [
 ];
 
 const QUICK_PRICES = [
-  { label: 'Dưới $5', min: 0, max: 5 },
+  { label: 'Under $5', min: 0, max: 5 },
   { label: '$5 - $50', min: 5, max: 50 },
   { label: '$50 - $500', min: 50, max: 500 },
-  { label: 'Trên $500', min: 500, max: 99999 },
+  { label: 'Over $500', min: 500, max: 99999 },
 ];
 
 const SORT_OPTIONS = [
-  { label: 'Giá: Thấp → Cao', value: 'price_asc', symbol: '↑' },
-  { label: 'Giá: Cao → Thấp', value: 'price_desc', symbol: '↓' },
-  { label: 'Mới niêm yết nhất', value: 'newest', symbol: '🔥' },
+  { label: 'Price: Low → High', value: 'price_asc', symbol: '↑' },
+  { label: 'Price: High → Low', value: 'price_desc', symbol: '↓' },
+  { label: 'Recently Listed', value: 'newest', symbol: '🔥' },
 ];
 
 const ITEMS_PER_PAGE = 24;
@@ -74,7 +74,7 @@ const BuyPage: React.FC = () => {
   const [minPrice, setMinPrice] = useState<number | ''>(() => initFromStorage('bp_minPrice', ''));
   const [maxPrice, setMaxPrice] = useState<number | ''>(() => initFromStorage('bp_maxPrice', ''));
   const [isPriceOpen, setIsPriceOpen] = useState(true);
-  const [sortOrder, setSortOrder] = useState<string>(() => initFromStorage('bp_sortOrder', 'price_asc'));
+  const [sortOrder, setSortOrder] = useState<string>(() => initFromStorage('bp_sortOrder_v2', 'price_desc'));
   const [isSortOpen, setIsSortOpen] = useState(false);
   const [isWeaponOpen, setIsWeaponOpen] = useState(true);
   const [activeWeaponCategory, setActiveWeaponCategory] = useState<string | null>(null);
@@ -100,7 +100,7 @@ const BuyPage: React.FC = () => {
     sessionStorage.setItem('bp_selectedSubWeapons', JSON.stringify(selectedSubWeapons));
     sessionStorage.setItem('bp_minPrice', JSON.stringify(minPrice));
     sessionStorage.setItem('bp_maxPrice', JSON.stringify(maxPrice));
-    sessionStorage.setItem('bp_sortOrder', JSON.stringify(sortOrder));
+    sessionStorage.setItem('bp_sortOrder_v2', JSON.stringify(sortOrder));
     sessionStorage.setItem('bp_currentPage', JSON.stringify(currentPage));
   }, [searchQuery, selectedExteriors, selectedSpecialTypes, selectedSubWeapons, minPrice, maxPrice, sortOrder, currentPage]);
 
@@ -178,7 +178,7 @@ const BuyPage: React.FC = () => {
     setSelectedSubWeapons([]);
     setMinPrice('');
     setMaxPrice('');
-    setSortOrder('price_asc');
+    setSortOrder('price_desc');
   };
 
   // Active filter tags
@@ -243,14 +243,14 @@ const BuyPage: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const currentSortLabel = SORT_OPTIONS.find(s => s.value === sortOrder)?.label || 'Sắp xếp';
+  const currentSortLabel = SORT_OPTIONS.find(s => s.value === sortOrder)?.label || 'Sort by';
   const currentSortSymbol = SORT_OPTIONS.find(s => s.value === sortOrder)?.symbol || '';
 
   if (loading) {
     return (
       <div className="min-h-[calc(100vh-80px)] bg-[#130d26] text-white flex flex-col items-center justify-center">
         <div className="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="font-black uppercase tracking-[0.3em] text-purple-400 animate-pulse">Đang tải chợ...</p>
+        <p className="font-black uppercase tracking-[0.3em] text-purple-400 animate-pulse">Loading market...</p>
       </div>
     );
   }
@@ -268,7 +268,7 @@ const BuyPage: React.FC = () => {
           {/* Sidebar toggle */}
           <button
             onClick={() => setIsSidebarOpen(v => !v)}
-            title={isSidebarOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
+            title={isSidebarOpen ? 'Hide filters' : 'Show filters'}
             className="hidden lg:flex items-center justify-center w-11 h-11 bg-[#1a1235] border border-white/10 rounded-lg hover:bg-[#221844] hover:border-purple-500/40 transition-all flex-shrink-0 text-[11px] font-black text-gray-400 uppercase tracking-widest"
           >
             ☰
@@ -279,7 +279,7 @@ const BuyPage: React.FC = () => {
             <span className="text-gray-500 mr-3 flex-shrink-0 text-sm">🔍</span>
             <input
               type="text"
-              placeholder="Tìm kiếm theo tên skin, agent, sticker..."
+              placeholder="Search by skin name, agent, sticker..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="bg-transparent border-none outline-none text-[15px] font-medium text-white w-full placeholder:text-gray-600"
@@ -325,7 +325,7 @@ const BuyPage: React.FC = () => {
         {/* ── Active filter tags ── */}
         {activeFilterTags.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 mb-5">
-            <span className="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Đang lọc:</span>
+            <span className="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Filters:</span>
             {activeFilterTags.map((tag, i) => (
               <span
                 key={i}
@@ -341,7 +341,7 @@ const BuyPage: React.FC = () => {
               onClick={clearAllFilters}
               className="inline-flex items-center gap-1.5 text-[12px] font-bold text-red-400 hover:text-red-300 transition-colors px-2 py-1 rounded-full hover:bg-red-500/10"
             >
-              Xóa tất cả
+              Clear all
             </button>
           </div>
         )}
@@ -358,7 +358,7 @@ const BuyPage: React.FC = () => {
                   onClick={() => setIsWeaponOpen(v => !v)}
                   className="w-full flex items-center justify-between px-4 py-3.5 text-[11px] font-black tracking-[0.15em] uppercase text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
                 >
-                  <span>Loại vũ khí</span>
+                  <span>Weapon Type</span>
                   <span className={`text-xs transition-transform ${isWeaponOpen ? 'rotate-180' : ''}`}>▼</span>
                 </button>
                 {isWeaponOpen && (
@@ -390,7 +390,7 @@ const BuyPage: React.FC = () => {
                                 onClick={() => handleSelectAllInCategory(cat.items)}
                                 className="w-full flex items-center justify-between px-3 py-2 border-b border-white/5 hover:bg-white/5 transition-colors"
                               >
-                                <span className="text-[11px] font-black text-[#00e5ff] uppercase tracking-wider">Chọn tất cả</span>
+                                <span className="text-[11px] font-black text-[#00e5ff] uppercase tracking-wider">Select All</span>
                                 <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors text-[10px] font-black ${cat.items.every(i => selectedSubWeapons.includes(i)) ? 'border-[#00e5ff] bg-[#00e5ff]/20 text-[#00e5ff]' : 'border-gray-600'}`}>
                                   {cat.items.every(i => selectedSubWeapons.includes(i)) && '✓'}
                                 </div>
@@ -427,7 +427,7 @@ const BuyPage: React.FC = () => {
                   onClick={() => setIsTypeOpen(v => !v)}
                   className="w-full flex items-center justify-between px-4 py-3.5 text-[11px] font-black tracking-[0.15em] uppercase text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
                 >
-                  <span>Phân loại</span>
+                  <span>Category</span>
                   <span className={`text-xs transition-transform ${isTypeOpen ? 'rotate-180' : ''}`}>▼</span>
                 </button>
                 {isTypeOpen && (
@@ -461,7 +461,7 @@ const BuyPage: React.FC = () => {
                   onClick={() => setIsExteriorOpen(v => !v)}
                   className="w-full flex items-center justify-between px-4 py-3.5 text-[11px] font-black tracking-[0.15em] uppercase text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
                 >
-                  <span>Ngoại thất</span>
+                  <span>Exterior</span>
                   <span className={`text-xs transition-transform ${isExteriorOpen ? 'rotate-180' : ''}`}>▼</span>
                 </button>
                 {isExteriorOpen && (
@@ -495,7 +495,7 @@ const BuyPage: React.FC = () => {
                   onClick={() => setIsPriceOpen(v => !v)}
                   className="w-full flex items-center justify-between px-4 py-3.5 text-[11px] font-black tracking-[0.15em] uppercase text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
                 >
-                  <span>Giá (USD)</span>
+                  <span>Price (USD)</span>
                   <span className={`text-xs transition-transform ${isPriceOpen ? 'rotate-180' : ''}`}>▼</span>
                 </button>
                 {isPriceOpen && (
@@ -549,7 +549,7 @@ const BuyPage: React.FC = () => {
                   onClick={clearAllFilters}
                   className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-red-500/20 text-red-400 hover:bg-red-500/10 hover:border-red-500/40 transition-all text-[12px] font-bold uppercase tracking-wider"
                 >
-                  Xóa tất cả bộ lọc
+                  Clear all filters
                 </button>
               )}
             </aside>
@@ -580,7 +580,7 @@ const BuyPage: React.FC = () => {
                         onClick={() => handleSelectAllInCategory(category.items)}
                         className="flex items-center justify-between px-4 py-3 border-b border-white/5 cursor-pointer hover:bg-white/5 transition-colors"
                       >
-                        <span className="text-[12px] font-black text-[#00e5ff] uppercase tracking-wider">Chọn tất cả ({category.items.length})</span>
+                        <span className="text-[12px] font-black text-[#00e5ff] uppercase tracking-wider">Select All ({category.items.length})</span>
                         <div className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] font-black ${category.items.every(i => selectedSubWeapons.includes(i)) ? 'border-[#00e5ff] bg-[#00e5ff]/20 text-[#00e5ff]' : 'border-gray-600'}`}>
                           {category.items.every(i => selectedSubWeapons.includes(i)) && '✓'}
                         </div>
@@ -611,7 +611,7 @@ const BuyPage: React.FC = () => {
             {/* Result count */}
             <div className="flex items-center justify-between">
               <p className="text-[12px] font-bold text-gray-600 uppercase tracking-widest">
-                <span className="text-white font-black text-[14px]">{filteredAndSortedSkins.length}</span> món đồ
+                <span className="text-white font-black text-[14px]">{filteredAndSortedSkins.length}</span> items
               </p>
             </div>
 
@@ -658,7 +658,7 @@ const BuyPage: React.FC = () => {
                         {skin.wearTier || skin.weaponType || 'Standard'}
                       </p>
                       <div className="mt-auto">
-                        <p className="text-[9px] text-gray-600 font-bold uppercase mb-0.5">{skin.stock} đang bán từ</p>
+                        <p className="text-[9px] text-gray-600 font-bold uppercase mb-0.5">{skin.stock} listed from</p>
                         <p className="text-[22px] font-black text-[#00e5ff] tracking-tight">${skin.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
                         {skin.cheapestSellerName && (
                           <div className="flex items-center gap-1 mt-1.5">
@@ -675,7 +675,7 @@ const BuyPage: React.FC = () => {
                         onClick={e => { e.stopPropagation(); handleCardClick(skin); }}
                         className="w-full h-9 bg-purple-700 hover:bg-purple-600 rounded-lg flex items-center justify-center text-white text-[11px] font-black uppercase tracking-wider transition-colors shadow-lg"
                       >
-                        Xem {skin.stock} offer
+                        View {skin.stock} offers
                       </button>
                     </div>
                   </div>
@@ -683,9 +683,9 @@ const BuyPage: React.FC = () => {
               ) : (
                 <div className="col-span-full py-24 text-center">
                   <div className="text-5xl mb-4">🔍</div>
-                  <p className="text-gray-500 font-bold uppercase tracking-widest text-sm">Không tìm thấy món đồ nào.</p>
+                  <p className="text-gray-500 font-bold uppercase tracking-widest text-sm">No items found.</p>
                   <button onClick={clearAllFilters} className="mt-4 text-purple-400 hover:text-purple-300 text-sm font-bold underline transition-colors">
-                    Xóa bộ lọc?
+                    Reset filters?
                   </button>
                 </div>
               )}

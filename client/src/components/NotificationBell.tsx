@@ -25,10 +25,10 @@ const TypeIndicator = ({ type }: { type?: string }) => {
 const formatTime = (time: Date | string) => {
   const d = new Date(time);
   const diff = Date.now() - d.getTime();
-  if (diff < 60000) return 'Vừa xong';
-  if (diff < 3600000) return `${Math.floor(diff / 60000)} phút trước`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)} giờ trước`;
-  return d.toLocaleDateString('vi-VN');
+  if (diff < 60000) return 'Just now';
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+  return d.toLocaleDateString('en-US');
 };
 
 export default function NotificationBell({ userId }: { userId?: number }) {
@@ -48,7 +48,7 @@ export default function NotificationBell({ userId }: { userId?: number }) {
       const data = await res.json();
       if (data.success && Array.isArray(data.notifications)) {
         setNotifications(prev => {
-          // Giữ lại real-time notifs (không có prefix db), merge với lịch sử DB
+          // Retain real-time notifications, merge with DB history
           const rtNotifs = prev.filter(n =>
             !n.id.startsWith('tx_') && !n.id.startsWith('p2p_') && !n.id.startsWith('bg_')
           );
@@ -84,14 +84,14 @@ export default function NotificationBell({ userId }: { userId?: number }) {
       toast.custom(() => (
         <div className="bg-[#201545] border border-purple-500/50 p-4 rounded-xl shadow-2xl flex gap-3 text-white max-w-sm">
           <div className="bg-purple-500/20 p-2 rounded-full h-fit mt-0.5">
-            <span className="text-purple-400 font-black text-sm">TB</span>
+            <span className="text-purple-400 font-black text-sm">🔔</span>
           </div>
           <div className="flex-1 min-w-0">
             <h4 className="font-bold text-sm text-white leading-tight">{data.title}</h4>
             <p className="text-xs text-gray-300 mt-1 leading-relaxed">{data.message}</p>
             {data.actionUrl && (
               <a href={data.actionUrl} className="inline-block mt-2 text-[10px] bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-1.5 rounded uppercase tracking-widest transition-colors">
-                Xem ngay
+                View now
               </a>
             )}
           </div>
@@ -100,7 +100,7 @@ export default function NotificationBell({ userId }: { userId?: number }) {
     });
 
     socket.on('new_market_item', (data: any) => {
-      toast(`${data.itemName} vừa lên chợ với giá $${data.price}!`, {
+      toast(`${data.itemName} just listed for $${data.price}!`, {
         icon: '🔥',
         style: { background: '#1a1235', color: '#fff', fontSize: '12px', fontWeight: 'bold' },
       });
@@ -121,7 +121,7 @@ export default function NotificationBell({ userId }: { userId?: number }) {
 
   const handleToggle = () => {
     setIsOpen(prev => {
-      if (!prev) fetchHistory(); // refresh mỗi lần mở
+      if (!prev) fetchHistory();
       return !prev;
     });
   };
@@ -133,7 +133,7 @@ export default function NotificationBell({ userId }: { userId?: number }) {
       <button
         onClick={handleToggle}
         className="relative p-2 rounded-full hover:bg-white/10 transition-colors text-gray-300 hover:text-white font-bold text-sm"
-        aria-label="Thông báo"
+        aria-label="Notifications"
       >
         <span className="text-lg">🔔</span>
         {unreadCount > 0 && (
@@ -150,12 +150,12 @@ export default function NotificationBell({ userId }: { userId?: number }) {
             <div className="p-4 border-b border-white/5 flex justify-between items-center bg-[#130d26]">
               <h3 className="font-black text-sm uppercase tracking-widest text-white flex items-center gap-2">
                 <span className="text-purple-400">🔔</span>
-                Thông báo
-                {loading && <span className="text-[10px] text-gray-500 font-normal normal-case tracking-normal">Đang tải...</span>}
+                Notifications
+                {loading && <span className="text-[10px] text-gray-500 font-normal normal-case tracking-normal">Loading...</span>}
               </h3>
               {unreadCount > 0 && (
                 <button onClick={markAllAsRead} className="text-[10px] text-purple-400 font-bold hover:text-white uppercase tracking-widest flex items-center gap-1">
-                  ✓✓ Đọc tất cả
+                  ✓✓ Mark all as read
                 </button>
               )}
             </div>
@@ -164,7 +164,7 @@ export default function NotificationBell({ userId }: { userId?: number }) {
               {notifications.length === 0 ? (
                 <div className="p-10 text-center text-gray-500 font-bold text-xs uppercase tracking-widest">
                   <span className="text-3xl block mb-3 opacity-20">🔔</span>
-                  Không có thông báo
+                  No notifications
                 </div>
               ) : (
                 <div className="divide-y divide-white/5">
@@ -186,7 +186,7 @@ export default function NotificationBell({ userId }: { userId?: number }) {
                                 onClick={e => { e.stopPropagation(); setIsOpen(false); }}
                                 className="text-[10px] text-purple-400 hover:text-purple-300 font-bold uppercase tracking-wider transition-colors"
                               >
-                                Xem →
+                                View →
                               </a>
                             )}
                           </div>

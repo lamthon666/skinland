@@ -8,18 +8,18 @@ const ReviewsPage: React.FC = () => {
   const [reviewText, setReviewText] = useState('');
 
   const stats = [
-    { label: 'Skin Giao Dịch', value: '125K+', accent: 'text-purple-400' },
-    { label: 'Giá Trị Volume', value: '$2.5M+', accent: 'text-[#00e5ff]' },
-    { label: 'Rút Tiền Nhanh', value: '< 2 phút', accent: 'text-green-400' },
+    { label: 'Skins Traded', value: '125K+', accent: 'text-purple-400' },
+    { label: 'Total Volume', value: '$2.5M+', accent: 'text-[#00e5ff]' },
+    { label: 'Fast Withdrawal', value: '< 2 mins', accent: 'text-green-400' },
   ];
 
   const initialReviews = [
-    { id: 1, name: 'Dương Quá', avatar: 'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg', text: 'Rút tiền siêu nhanh, vừa ấn rút 1 phút sau tiền tinh tinh về Vietcombank luôn!', rating: 5, time: '2 giờ trước', item: 'AK-47 | Redline' },
-    { id: 2, name: 'Hacker Mũ Trắng', avatar: 'https://avatars.steamstatic.com/6b4e94f8a3794b1559828e833f4a34bbaee24fde_full.jpg', text: 'Skin giá rẻ hơn market nhiều, mua xong trade về kho ngay lập tức. Đáng tin cậy 100%.', rating: 5, time: '5 giờ trước', item: 'AWP | Asiimov' },
-    { id: 3, name: 'Gà Con CSGO', avatar: 'https://avatars.steamstatic.com/95b28d011ce0c9b0e27160350d0322d7301c2262_full.jpg', text: 'Lúc đầu hơi sợ scam nhưng thấy group nhiều người review nên thử nạp $10. Quá tuyệt vời, support nhiệt tình.', rating: 4, time: '1 ngày trước', item: 'M4A1-S | Printstream' },
-    { id: 4, name: 'Tay To', avatar: 'https://avatars.steamstatic.com/d94cb02f1a8e10d2dc01254bf52ea93e3df6a17b_full.jpg', text: 'Thanh khoản cao, bán Karambit xong tiền về ví Skrill cực mượt.', rating: 5, time: '2 ngày trước', item: 'Karambit | Doppler' },
-    { id: 5, name: 'Nghiện Skin', avatar: 'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg', text: 'Web dark theme đẹp, thao tác mượt, tính phí rút hơi chát xíu nhưng ok, chấp nhận được.', rating: 4, time: '3 ngày trước', item: 'Desert Eagle | Blaze' },
-    { id: 6, name: 'Pro Player', avatar: 'https://avatars.steamstatic.com/6b4e94f8a3794b1559828e833f4a34bbaee24fde_full.jpg', text: 'Quá đỉnh, không có gì để chê!', rating: 5, time: '1 tuần trước', item: 'Butterfly Knife | Fade' },
+    { id: 1, name: 'Alex M.', avatar: 'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg', text: 'Super fast withdrawals! Received my payout within 2 minutes straight to my account.', rating: 5, time: '2 hours ago', item: 'AK-47 | Redline' },
+    { id: 2, name: 'WhiteHat99', avatar: 'https://avatars.steamstatic.com/6b4e94f8a3794b1559828e833f4a34bbaee24fde_full.jpg', text: 'Prices are much cheaper than the Steam community market. Trade offer arrived instantly. 100% legit.', rating: 5, time: '5 hours ago', item: 'AWP | Asiimov' },
+    { id: 3, name: 'CSGO_Rookie', avatar: 'https://avatars.steamstatic.com/95b28d011ce0c9b0e27160350d0322d7301c2262_full.jpg', text: 'Was skeptical at first, but deposited $10 after reading good reviews. Excellent support and flawless trade.', rating: 4, time: '1 day ago', item: 'M4A1-S | Printstream' },
+    { id: 4, name: 'SlickTrader', avatar: 'https://avatars.steamstatic.com/d94cb02f1a8e10d2dc01254bf52ea93e3df6a17b_full.jpg', text: 'Great liquidity. Sold my Karambit and withdrew funds via Skrill seamlessly.', rating: 5, time: '2 days ago', item: 'Karambit | Doppler' },
+    { id: 5, name: 'SkinCollector', avatar: 'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg', text: 'Sleek dark theme UI, buttery smooth transitions. Reasonable fees and instant item delivery.', rating: 4, time: '3 days ago', item: 'Desert Eagle | Blaze' },
+    { id: 6, name: 'ProGamerX', avatar: 'https://avatars.steamstatic.com/6b4e94f8a3794b1559828e833f4a34bbaee24fde_full.jpg', text: 'Top notch CS2 market. Can\'t recommend enough!', rating: 5, time: '1 week ago', item: 'Butterfly Knife | Fade' },
   ];
 
   const [reviewsList, setReviewsList] = useState(initialReviews);
@@ -31,26 +31,26 @@ const ReviewsPage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      toast.error('Bạn cần đăng nhập để đánh giá!');
+      toast.error('You must be signed in to submit a review!');
       return;
     }
     if (reviewText.length < 10) {
-      toast.error('Đánh giá quá ngắn! Cần ít nhất 10 ký tự.');
+      toast.error('Review is too short! Minimum 10 characters required.');
       return;
     }
     const newReview = {
       id: Date.now(),
-      name: user.username || 'Người dùng ẩn danh',
+      name: user.username || 'Anonymous User',
       avatar: user.avatar_url || 'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg',
       text: reviewText,
       rating: rating,
-      time: 'Vừa xong',
-      item: 'Tài khoản Đã xác thực'
+      time: 'Just now',
+      item: 'Verified Account'
     };
     
     setReviewsList([newReview, ...reviewsList]);
 
-    toast.success('Đánh giá của bạn đã được ghi nhận! Cảm ơn bạn đã tin tưởng.');
+    toast.success('Your review has been submitted! Thank you for your feedback.');
     setReviewText('');
     setRating(5);
   };
@@ -77,14 +77,14 @@ const ReviewsPage: React.FC = () => {
       {/* HERO SECTION */}
       <div className="relative pt-20 pb-16 px-10 max-w-[1400px] mx-auto text-center">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] bg-purple-600/20 blur-[120px] rounded-full pointer-events-none"></div>
-        <h1 className="text-5xl md:text-7xl font-[900] uppercase tracking-tighter mb-6 relative z-10 text-gradient-animated">Đánh Giá Từ Cộng Đồng</h1>
+        <h1 className="text-5xl md:text-7xl font-[900] uppercase tracking-tighter mb-6 relative z-10 text-gradient-animated">Community Reviews</h1>
         
         <div className="flex flex-col items-center justify-center gap-4 relative z-10 mb-12">
           <div className="flex items-center gap-6">
             <span className="text-7xl font-black text-[#00e5ff] tracking-tighter drop-shadow-[0_0_20px_rgba(0,229,255,0.5)]">4.9</span>
             <div className="flex flex-col items-start gap-2">
               {renderStars(5, 'lg')}
-              <p className="text-sm text-gray-400 font-bold uppercase tracking-widest">Dựa trên 15,402 lượt đánh giá</p>
+              <p className="text-sm text-gray-400 font-bold uppercase tracking-widest">Based on 15,402 reviews</p>
             </div>
           </div>
         </div>
@@ -106,27 +106,27 @@ const ReviewsPage: React.FC = () => {
         {/* REVIEW FORM */}
         <div className="lg:col-span-1">
           <div className="bg-[#150d26] border border-white/5 rounded-3xl p-8 sticky top-32">
-            <h3 className="text-2xl font-black uppercase tracking-tighter mb-2">Viết Đánh Giá</h3>
-            <p className="text-xs text-gray-400 font-medium mb-6">Chia sẻ trải nghiệm giao dịch của bạn với cộng đồng Skin.Land và nhận ngay quà tặng!</p>
+            <h3 className="text-2xl font-black uppercase tracking-tighter mb-2">Write a Review</h3>
+            <p className="text-xs text-gray-400 font-medium mb-6">Share your trading experience with the SkinLand community and claim rewards!</p>
             
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label className="block text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-3">Chất lượng dịch vụ</label>
+                <label className="block text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-3">Service Quality</label>
                 {renderStars(rating, 'md', true, setRating)}
               </div>
 
               <div>
-                <label className="block text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-2">Nội dung đánh giá</label>
+                <label className="block text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-2">Your Review</label>
                 <textarea 
                   value={reviewText}
                   onChange={(e) => setReviewText(e.target.value)}
                   className="w-full bg-[#100a1d] border border-white/5 rounded-xl p-4 text-sm outline-none focus:border-purple-500 transition-all min-h-[120px] custom-scrollbar"
-                  placeholder="Giao dịch mượt, web siêu đẹp..."
+                  placeholder="Smooth trades, awesome UI, fast delivery..."
                 ></textarea>
               </div>
 
               <button type="submit" className="w-full bg-purple-600 hover:bg-purple-500 py-4 rounded-xl font-black uppercase tracking-widest transition-all shadow-lg shadow-purple-500/20 btn-glow">
-                Gửi Đánh Giá
+                Submit Review
               </button>
             </form>
           </div>
@@ -156,7 +156,7 @@ const ReviewsPage: React.FC = () => {
                 <div className="flex items-center gap-3 bg-[#100a1d] p-3 rounded-xl border border-white/5">
                   <div className="w-8 h-8 bg-black/40 rounded flex items-center justify-center text-lg shadow-inner">🗡️</div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[9px] text-gray-500 font-bold uppercase tracking-widest">Giao dịch thành công</p>
+                    <p className="text-[9px] text-gray-500 font-bold uppercase tracking-widest">Successful Trade</p>
                     <p className="text-xs font-black truncate text-[#00e5ff]">{r.item}</p>
                   </div>
                 </div>

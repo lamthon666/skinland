@@ -9,31 +9,31 @@ const HomePage: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const navigate = useNavigate();
 
- // 1. GỌI API LẤY DATA THẬT TỪ DATABASE
+  // 1. Fetch real market data from database
   useEffect(() => {
     fetch(`${API_BASE}/api/market`)
       .then(res => res.json())
       .then(data => {
         if (data.success && data.items.length > 0) {
           
-          // LỌC LOẠI BỎ TRÙNG LẶP: Mỗi cây súng chỉ lấy 1 biến thể
+          // Deduplicate: take 1 variation per unique weapon skin
           const uniqueSkins = data.items.filter((item: any, index: number, self: any[]) =>
             index === self.findIndex((t) => t.skin_id === item.skin_id)
           );
 
-          // SẮP XẾP LẠI: Lấy súng ĐẮT TIỀN NHẤT đưa lên đầu (Giá giảm dần)
+          // Sort by price descending
           const expensiveSkins = uniqueSkins.sort((a: any, b: any) => 
             parseFloat(b.starting_price) - parseFloat(a.starting_price)
           );
 
-          // Lấy 5 món đắt nhất để đưa lên trang chủ
+          // Featured top 5 items on homepage
           setFeaturedSkins(expensiveSkins.slice(0, 5));
         }
       })
-      .catch(err => console.error("Lỗi tải data trang chủ:", err));
+      .catch(err => console.error("Error loading homepage data:", err));
   }, []);
 
-  // 2. LOGIC TỰ ĐỘNG XOAY SLIDER (4 giây đổi 1 lần)
+  // 2. Auto-rotate slider (every 4 seconds)
   useEffect(() => {
     if (featuredSkins.length === 0) return;
     const timer = setInterval(() => {
@@ -43,25 +43,25 @@ const HomePage: React.FC = () => {
   }, [featuredSkins]);
 
   return (
-    // NỀN GRADIENT TÍM/XANH ĐEN CỦA BẠN (Tuyệt đẹp)
+    // Gradient dark purple background
     <div className="min-h-[calc(100vh-70px)] bg-gradient-to-br from-[#1c1236] via-[#2d2159] to-[#171033] text-white flex flex-col font-sans overflow-hidden">
       
       {/* --- MAIN CONTENT --- */}
       <main className="max-w-7xl mx-auto px-10 flex-grow flex flex-col md:flex-row items-center justify-between w-full py-16 relative">
         
-        {/* PHẦN TEXT BÊN TRÁI */}
+        {/* LEFT TEXT SECTION */}
         <div className="w-full md:w-1/2 space-y-9 z-10">
           <h1 className="text-5xl md:text-6xl font-black leading-tight tracking-tight max-w-lg text-gradient-animated">
-           Mua và bán đồ CS2 / CS:GO <br /> 
+           Buy and Sell CS2 / CS:GO Skins <br /> 
           </h1>
           
           <div className="flex gap-4 pt-1">
             <Link to="/buy" className="bg-[#6b21a8] hover:bg-[#7e22ce] transition-all duration-300 text-white font-bold py-4 px-12 rounded-lg text-sm tracking-widest uppercase shadow-lg shadow-purple-900/20 active:scale-95 btn-glow">
-              Giao dịch ngay
+              Trade Now
             </Link>
           </div>
 
-          {/* DÀN LOGO THANH TOÁN */}
+          {/* PAYMENT BADGES */}
           <div className="flex flex-wrap items-center gap-6 opacity-80 pt-4 grayscale hover:grayscale-0 transition-all duration-500">
              <span className="font-bold text-sm tracking-widest">VISA</span>
              <span className="w-1 h-1 bg-white rounded-full"></span>
@@ -72,20 +72,18 @@ const HomePage: React.FC = () => {
           </div>
         </div>
 
-        {/* PHẦN SLIDER 3D XẾP LỚP BÊN PHẢI (DÙNG DỮ LIỆU THẬT) */}
+        {/* 3D SLIDER SECTION */}
         <div className="w-full md:w-1/2 mt-20 md:mt-0 relative h-[450px] flex justify-end md:justify-center">
           {featuredSkins.length > 0 ? (
             featuredSkins.map((skin, index) => {
-              // Logic tính toán vị trí xếp lớp
               const offset = (index - currentIndex + featuredSkins.length) % featuredSkins.length;
-              if (offset > 4) return null; // Chỉ hiện tối đa 5 skin
+              if (offset > 4) return null;
 
               return (
                 <div 
                   key={skin.skin_id}
-                  onClick={() => navigate(`/item/${skin.skin_id}/${skin.wear_tier}`)} // Click để vào mua
+                  onClick={() => navigate(`/item/${skin.skin_id}/${skin.wear_tier}`)}
                   style={{ 
-                      // Công thức tạo chiều sâu xếp lớp lệch dần của bạn
                       transform: `translateX(${offset * 50}px) scale(${1 - offset * 0.08})`, 
                       zIndex: 50 - offset, 
                       opacity: 1 - offset * 0.2, 
@@ -110,7 +108,6 @@ const HomePage: React.FC = () => {
               );
             })
           ) : (
-            // Hiệu ứng Loading shimmer khi chưa tải xong dữ liệu
             <div className="absolute w-72 h-[380px] rounded-2xl border border-white/5 overflow-hidden skeleton-shimmer"></div>
           )}
         </div>
@@ -119,11 +116,11 @@ const HomePage: React.FC = () => {
       {/* --- FOOTER BADGES --- */}
       <div className="w-full bg-black/10 py-10 border-t border-white/5 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-10 flex flex-wrap justify-between gap-4">
-           <Badge text="Giá tốt nhất" accent="text-green-400" />
-           <Badge text="Không phí ẩn" accent="text-cyan-400" />
-           <Badge text="Phục vụ 24/7" accent="text-blue-400" />
-           <Badge text="Bảo mật 100%" accent="text-emerald-400" />
-           <Badge text="Rút tiền tức thì" accent="text-yellow-400" />
+           <Badge text="Best Prices" accent="text-green-400" />
+           <Badge text="No Hidden Fees" accent="text-cyan-400" />
+           <Badge text="24/7 Support" accent="text-blue-400" />
+           <Badge text="100% Secure" accent="text-emerald-400" />
+           <Badge text="Instant Withdrawals" accent="text-yellow-400" />
         </div>
       </div>
     </div>

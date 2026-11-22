@@ -50,7 +50,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [isLoadingUser, setIsLoadingUser] = useState(true);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
-  // 1. Tải thông tin người dùng
+  // 1. Fetch user data
   const fetchUser = async () => {
     try {
       const res = await fetch(`${API_BASE}/auth/user?t=${Date.now()}`, { credentials: 'include' });
@@ -68,30 +68,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  // 2. Đăng xuất
+  // 2. Sign out
   const logout = () => {
     setUser(null);
     window.location.href = `${API_BASE}/auth/logout`;
   };
 
-  // 3. Tải giỏ hàng từ localStorage khi khởi động
+  // 3. Load cart from localStorage on mount
   useEffect(() => {
     fetchUser();
     
     const savedCart = JSON.parse(localStorage.getItem('cart') || '[]');
-    // Loại bỏ trùng lặp nếu có
+    // Deduplicate items if any
     const uniqueCart = Array.from(
       new Map(savedCart.map((item: any) => [item.id, item])).values()
     ) as CartItem[];
     setCartItems(uniqueCart);
   }, []);
 
-  // 4. Các hàm thao tác Giỏ hàng
+  // 4. Cart actions
   const addToCart = (offer: any, skinInfo: any): boolean => {
     const isAlreadyInCart = cartItems.some((item) => item.id === offer.id);
 
     if (isAlreadyInCart) {
-      toast.error(`Bạn đã thêm món đồ này vào giỏ rồi!`, {
+      toast.error(`This item is already in your cart!`, {
         style: { background: '#1a1235', color: '#ff4444', border: '1px solid rgba(255,68,68,0.5)' }
       });
       return false;
@@ -112,10 +112,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setCartItems(newCart);
     localStorage.setItem('cart', JSON.stringify(newCart));
 
-    // Đồng bộ ngược ra bên ngoài bằng CustomEvent
+    // Dispatch custom event for sync
     window.dispatchEvent(new Event('cart-updated'));
 
-    toast.success(`Đã thêm ${skinInfo.name} vào giỏ!`, {
+    toast.success(`Added ${skinInfo.name} to cart!`, {
       style: { background: '#1a1235', color: '#fff', border: '1px solid rgba(0,229,255,0.2)' }
     });
 
@@ -128,7 +128,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     localStorage.setItem('cart', JSON.stringify(newCart));
     window.dispatchEvent(new Event('cart-updated'));
 
-    toast.success('Đã xóa khỏi giỏ hàng', {
+    toast.success('Removed from cart', {
       style: { background: '#1a1235', color: '#fff', border: '1px solid rgba(255,255,255,0.1)' }
     });
   };

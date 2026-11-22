@@ -18,20 +18,20 @@ const FloatBar: React.FC<FloatBarProps> = ({ value }) => {
   
   return (
     <div className="w-full flex flex-col gap-1">
-      {/* Hiển thị số float nhỏ phía trên */}
+      {/* Float display */}
       <div className="flex justify-between items-center px-1">
          <span className="text-[9px] font-mono text-gray-400">{value.toFixed(15)}</span>
       </div>
 
       <div className="w-full h-[4px] bg-gray-900 rounded-full relative overflow-hidden flex">
-        {/* Dải màu nền phân chia các độ mòn */}
+        {/* Wear tier color gradient */}
         <div className="h-full bg-green-500" style={{ width: '7%' }}></div>
         <div className="h-full bg-green-400" style={{ width: '8%' }}></div>
         <div className="h-full bg-yellow-500" style={{ width: '23%' }}></div>
         <div className="h-full bg-orange-500" style={{ width: '7%' }}></div>
         <div className="h-full bg-red-500" style={{ width: '55%' }}></div>
 
-        {/* Kim chỉ vị trí Float (Vạch trắng) */}
+        {/* Float indicator indicator bar */}
         <div 
           className="absolute h-full w-[2px] bg-white shadow-[0_0_5px_white] transition-all duration-500"
           style={{ left: `${percentage}%` }}

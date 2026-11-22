@@ -63,12 +63,12 @@ router.post('/sell/instant', strictLimiter, async (req, res) => {
         req.io.emit('new_bot_trade_request'); // Notify admin
 
         req.io.to(`user_${req.user.id}`).emit('notification', { 
-            title: "Đang chờ Admin duyệt", 
-            message: "Vui lòng mở ứng dụng Steam và CHẤP NHẬN Trade Offer. Admin sẽ kiểm tra và cộng tiền cho bạn.", 
+            title: "Awaiting Admin Approval", 
+            message: "Please open your Steam client and ACCEPT the Trade Offer. Admin will verify and credit your balance.", 
             type: "info" 
         });
 
-        res.json({ success: true, message: `Trade offer đã gửi. Chờ Admin duyệt để nhận tiền!` });
+        res.json({ success: true, message: "Trade offer sent. Awaiting admin approval to credit balance!" });
     } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
 
@@ -110,8 +110,8 @@ router.post('/sell/p2p', strictLimiter, async (req, res) => {
             await conn.commit();
             req.io.emit('new_market_item', { itemName: item.name, price: safePrice, imageUrl: item.imageUrl });
             req.io.to(`user_${req.user.id}`).emit('notification', {
-                title: 'Niêm yết thành công',
-                message: `${item.name} đã được đăng bán với giá $${safePrice.toFixed(2)}`,
+                title: 'Listing Successful',
+                message: `${item.name} has been listed for $${safePrice.toFixed(2)}`,
                 type: 'success',
                 actionUrl: '/history'
             });
@@ -130,8 +130,8 @@ router.post('/market/cancel', strictLimiter, async (req, res) => {
         await conn.query('DELETE FROM skin_offers WHERE id = ?', [offers[0].id]);
         await conn.commit();
         req.io.to(`user_${req.user.id}`).emit('notification', {
-            title: 'Hủy niêm yết thành công',
-            message: `Vật phẩm đã được thu hồi về kho đồ của bạn`,
+            title: 'Delisting Successful',
+            message: `Item has been returned to your inventory`,
             type: 'info',
             actionUrl: '/sell'
         });
@@ -150,12 +150,12 @@ router.post('/buy', strictLimiter, async (req, res) => {
         const [items] = await conn.query(`SELECT o.id, s.name, o.price, o.seller_id, o.asset_id FROM skin_offers o JOIN skins s ON o.skin_id = s.id WHERE o.id IN (${placeholders}) FOR UPDATE`, uniqueItemIds);
         if (items.length !== uniqueItemIds.length) { 
             await conn.rollback(); 
-            return res.status(400).json({ success: false, message: "Mặt hàng này đã bị người khác mua hoặc không còn tồn tại!" }); 
+            return res.status(400).json({ success: false, message: "This item has already been purchased by someone else or no longer exists!" }); 
         }
         
         if (items.some(i => i.seller_id === req.user.id)) { 
             await conn.rollback(); 
-            return res.status(400).json({ success: false, message: "Bạn không thể tự mua đồ do chính mình đăng bán!" }); 
+            return res.status(400).json({ success: false, message: "You cannot purchase your own listed item!" }); 
         }
 
         const actualTotalAmount = items.reduce((sum, item) => sum + parseFloat(item.price), 0);
@@ -163,7 +163,7 @@ router.post('/buy', strictLimiter, async (req, res) => {
         
         if (!userRows[0].trade_url || userRows[0].trade_url.trim() === '') {
             await conn.rollback();
-            return res.status(400).json({ success: false, message: "Bạn phải cập nhật Trade URL trong phần Settings trước khi mua đồ!" });
+            return res.status(400).json({ success: false, message: "You must configure your Trade URL in Settings before purchasing items!" });
         }
 
         if (actualTotalAmount > 100 && userRows[0].kyc_status !== 'verified') {
@@ -179,8 +179,8 @@ router.post('/buy', strictLimiter, async (req, res) => {
             if (item.seller_id && item.seller_id !== 0) {
                 await conn.query('INSERT INTO p2p_trades (seller_id, buyer_id, item_name, asset_id, price) VALUES (?, ?, ?, ?, ?)', [item.seller_id, req.user.id, item.name, item.asset_id, item.price]);
                 req.io.to(`user_${item.seller_id}`).emit('notification', { 
-                    title: "Vật phẩm đã bán! Gửi đồ ngay", 
-                    message: `Bạn đã bán được món đồ ${item.name}. Vui lòng click nút bên dưới để mở trang Steam Trade và gửi đồ cho người mua!`, 
+                    title: "Item Sold! Deliver Now", 
+                    message: `You sold ${item.name}. Click the button below to open Steam Trade and send the item to the buyer!`, 
                     type: 'info',
                     actionUrl: userRows[0].trade_url
                 });
@@ -190,13 +190,13 @@ router.post('/buy', strictLimiter, async (req, res) => {
         const [updatedUser] = await conn.query('SELECT balance FROM users WHERE id = ?', [req.user.id]);
         await conn.commit();
         req.io.to(`user_${req.user.id}`).emit('notification', {
-            title: 'Mua hàng thành công',
-            message: `Thanh toán thành công! Tiền đang tạm giữ — chờ người bán gửi đồ qua Steam.`,
+            title: 'Purchase Successful',
+            message: `Payment successful! Funds held in escrow — awaiting seller trade on Steam.`,
             type: 'success',
             actionUrl: '/history?tab=p2p'
         });
         req.io.to(`user_${req.user.id}`).emit('force_balance_update');
-        res.json({ success: true, message: "Thanh toán thành công! Tiền đang được tạm giữ, chờ người bán gửi đồ.", newBalance: updatedUser[0].balance });
+        res.json({ success: true, message: "Payment successful! Funds held in escrow awaiting seller delivery.", newBalance: updatedUser[0].balance });
     } catch (error) { await conn.rollback(); res.status(500).json({ success: false }); } finally { conn.release(); }
 });
 
